@@ -82,7 +82,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Multimedia Lab API",
-    version="0.9.0",
+    version="0.10.0",
     description="Local-first Multimedia learning platform with source-backed Session 04, 05, 06, and 07 processing.",
     lifespan=lifespan,
 )
@@ -216,7 +216,7 @@ def init_database() -> None:
 
 @app.get("/api/health")
 def health() -> dict[str, Any]:
-    return {"status": "ok", "service": "multimedia-lab-api", "version": "0.9.0"}
+    return {"status": "ok", "service": "multimedia-lab-api", "version": "0.10.0"}
 
 
 SOURCE_SPANS: dict[int, dict[str, tuple[int, int]]] = {

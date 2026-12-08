@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.10.0
+
+- The lesson page is laid out as three steps instead of three squeezed columns. A single header band opens the session with the title, the source file and its status chips, then Step 1 (image workspace) and Step 2 (operations and their source spans) sit side by side, and Step 3 (the code editor) takes the full width of the page underneath, so the editor is about 1,100 px wide on a desktop instead of a narrow strip.
+- Panel headers now read Step 1, Step 2 and Step 3 in both languages, and the page keeps the same palette, typography, radii and brand marks.
+- Below 1100 px the steps stack in one column; on a phone the header band stacks and the editor keeps the full width with its own horizontal scroll. The layout mirrors correctly in Arabic.
+- Removed the sidebar runtime pill ("Local FastAPI backend"), the sidebar profile card ("ML · Multimedia Lab · Learn & practice"), the footer line with the copyright, and the "Supervised by Eng. Mohamed Ali Abdul Kareem" credit. The API state is still shown in the top bar, and the page now ends with its content.
+- Sessions 04, 05, 06 and 07, their operations, their outputs and the protected source files are untouched.
+- Tests: 104 passing, unchanged in count, because the layout and chrome changes are visual and the existing frontend contract tests still pass.
+
 ## v0.9.0
 
 - Session 07, Image Quantization with Python, NumPy & OpenCV, is now a fourth practical session next to 04, 05 and 06, built the same way: lesson card in the library, sidebar entry (L4), the same three-panel page, operation cards taken from the instructor source with their line spans, and the VS Code style editable editor with Run and Reset.
