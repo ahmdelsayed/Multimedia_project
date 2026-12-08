@@ -13,7 +13,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     import shutil
 
     source_root = Path(api.__file__).resolve().parents[1]
-    for filename in ("sec4.py", "sec5.py", "sec6.py"):
+    for filename in ("sec4.py", "sec5.py", "sec6.py", "sec7.py"):
         shutil.copy2(source_root / filename, tmp_path / filename)
     data_dir = tmp_path / "data"
     source_dir = data_dir / "official_sources"
@@ -33,7 +33,7 @@ def test_removed_project_features_have_no_routes_or_assets(client: TestClient):
     for removed_route in ("updates", "about", "team", "admin"):
         assert f"#/{removed_route}" not in page.text
     assert health.status_code == 200
-    assert health.json()["version"] == "0.8.0"
+    assert health.json()["version"] == "0.9.0"
     assert "admin_configured" not in health.json()
     for removed_path in (
         "/api/admin/lessons",
@@ -44,7 +44,7 @@ def test_removed_project_features_have_no_routes_or_assets(client: TestClient):
     ):
         assert client.get(removed_path).status_code == 404
     assert [item["id"] for item in client.get("/api/lessons").json()] == [
-        "session-04", "session-05", "session-06"
+        "session-04", "session-05", "session-06", "session-07"
     ]
 
 
@@ -63,7 +63,7 @@ def test_legacy_admin_upload_data_is_removed_on_database_initialization(
     import sqlite3
 
     project_root = Path(api.__file__).resolve().parents[1]
-    for filename in ("sec4.py", "sec5.py", "sec6.py"):
+    for filename in ("sec4.py", "sec5.py", "sec6.py", "sec7.py"):
         shutil.copy2(project_root / filename, tmp_path / filename)
     data_dir = tmp_path / "data"
     source_dir = data_dir / "official_sources"
@@ -99,7 +99,7 @@ def test_legacy_admin_upload_data_is_removed_on_database_initialization(
             "SELECT COUNT(*) FROM lessons WHERE id LIKE 'session-%'"
         ).fetchone()[0]
     assert remaining_upload is None
-    assert builtin_count == 3
+    assert builtin_count == 4
     assert not upload_path.exists()
     assert not adapter_path.exists()
 
@@ -261,7 +261,7 @@ def test_builtin_sessions_are_seeded_as_read_only_catalogue_entries(tmp_path: Pa
     import shutil
 
     source_root = Path(api.__file__).resolve().parents[1]
-    for filename in ("sec4.py", "sec5.py", "sec6.py"):
+    for filename in ("sec4.py", "sec5.py", "sec6.py", "sec7.py"):
         shutil.copy2(source_root / filename, tmp_path / filename)
 
     data_dir = tmp_path / "data"
@@ -275,7 +275,7 @@ def test_builtin_sessions_are_seeded_as_read_only_catalogue_entries(tmp_path: Pa
         rows = connection.execute(
             "SELECT id, status, is_visible FROM lessons ORDER BY session_number"
         ).fetchall()
-    assert [row["id"] for row in rows] == ["session-04", "session-05", "session-06"]
+    assert [row["id"] for row in rows] == ["session-04", "session-05", "session-06", "session-07"]
     assert all(row["status"] == "published" and row["is_visible"] == 1 for row in rows)
 
 
@@ -520,6 +520,7 @@ def _run_session06(client: TestClient, source: bytes, operation: str):
         ("/api/sessions/04/operations", 7),
         ("/api/sessions/05/operations", 8),
         ("/api/sessions/06/operations", 4),
+        ("/api/sessions/07/operations", 8),
     ],
 )
 def test_all_session_operation_lists_have_bilingual_labels_and_exact_source(endpoint: str, expected_count: int, client: TestClient):
@@ -632,3 +633,121 @@ def test_session06_processing_is_disabled_when_protected_source_changes(client: 
         source_path.write_bytes(original)
 
 
+
+
+def _run_session07(client: TestClient, source: bytes, operation: str):
+    return client.post(
+        "/api/sessions/07/process",
+        files={"file": ("quant-test.png", source, "image/png")},
+        data={"operation": operation},
+    )
+
+
+def test_session07_operations_include_exact_instructor_code(client: TestClient):
+    response = client.get("/api/sessions/07/operations")
+    assert response.status_code == 200
+    items = {item["id"]: item for item in response.json()["operations"]}
+    assert set(items) == {
+        "rgb_conversion", "quantize_5bit", "quantize_4bit", "quantize_3bit",
+        "quantize_2bit", "quantization_grid", "task_2bit_array", "task_1bit_array",
+    }
+    assert "cv2.COLOR_BGR2RGB" in items["rgb_conversion"]["source_code"]
+    assert "np.linspace(0, image.max(), 2**5)" in items["quantize_5bit"]["source_code"]
+    assert "np.digitize(image, bins_2)" in items["quantize_2bit"]["source_code"]
+    assert "plt.subplot(2, 3, 5)" in items["quantization_grid"]["source_code"]
+    assert "test_image = np.array([[0, 50, 100, 150, 200, 255]])" in items["task_2bit_array"]["source_code"]
+    assert "bins_task_1 = np.linspace(0, test_image.max(), 2**1)" in items["task_1bit_array"]["source_code"]
+    assert items["task_1bit_array"]["source_end_line"] == 109
+
+
+def test_session07_quantization_matches_source_pipeline(client: TestClient):
+    import base64
+    import io
+
+    import cv2
+    import numpy as np
+    from PIL import Image
+
+    _, source = _session06_test_image()
+    rgb_image = cv2.cvtColor(cv2.imdecode(np.frombuffer(source, np.uint8), cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
+    for bits in (5, 4, 3, 2):
+        bins = np.linspace(0, rgb_image.max(), 2 ** bits)
+        digitized = np.digitize(rgb_image, bins)
+        expected = np.vectorize(bins.tolist().__getitem__)(digitized - 1).astype(int)
+
+        response = _run_session07(client, source, f"quantize_{bits}bit")
+        assert response.status_code == 200, (bits, response.text)
+        payload = response.json()
+        assert payload["session"] == 7
+        spans = {5: (39, 42), 4: (44, 47), 3: (49, 52), 2: (54, 57)}
+        assert payload["academic_source"] == f"sec7.py:{spans[bits][0]}-{spans[bits][1]}"
+        assert payload["summary"]["bits"] == bits
+        assert payload["summary"]["levels"] == 2 ** bits
+        rendered = np.array(Image.open(io.BytesIO(base64.b64decode(payload["image_base64"], validate=True))))
+        assert rendered.shape == expected.shape
+        assert np.array_equal(rendered, expected.astype(rendered.dtype))
+        assert len(np.unique(rendered)) <= 2 ** bits
+
+
+def test_session07_quantization_grid_returns_plot_png(client: TestClient):
+    import base64
+
+    import cv2
+    import numpy as np
+
+    _, source = _session06_test_image()
+    response = _run_session07(client, source, "quantization_grid")
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["result_type"] == "plot"
+    assert payload["plot_mime_type"] == "image/png"
+    plot = cv2.imdecode(np.frombuffer(base64.b64decode(payload["plot_base64"], validate=True), np.uint8), cv2.IMREAD_COLOR)
+    assert plot is not None and plot.size > 0
+    assert plot.shape[0] > 200 and plot.shape[1] > 600
+    assert payload["output"]["panels"] == 5
+
+
+def test_session07_task_arrays_match_source(client: TestClient):
+    _, source = _session06_test_image()
+
+    two_bit = _run_session07(client, source, "task_2bit_array")
+    assert two_bit.status_code == 200, two_bit.text
+    payload = two_bit.json()
+    assert payload["input_array"] == [0, 50, 100, 150, 200, 255]
+    assert payload["bin_edges"] == [0.0, 85.0, 170.0, 255.0]
+    assert payload["result_array"] == [0, 0, 85, 85, 170, 255]
+    assert payload["output_values"] == payload["result_array"]
+
+    one_bit = _run_session07(client, source, "task_1bit_array")
+    assert one_bit.status_code == 200, one_bit.text
+    payload = one_bit.json()
+    assert payload["bin_edges"] == [0.0, 255.0]
+    assert payload["result_array"] == [0, 0, 0, 0, 0, 255]
+
+
+def test_session07_rejects_invalid_or_unknown_operation(client: TestClient):
+    _, source = _session06_test_image()
+    assert _run_session07(client, source, "not_an_operation").status_code == 422
+    bad = client.post(
+        "/api/sessions/07/process",
+        files={"file": ("broken.png", b"not-an-image", "image/png")},
+        data={"operation": "quantize_5bit"},
+    )
+    assert bad.status_code == 422
+
+
+def test_session07_processing_is_disabled_when_protected_source_changes(client: TestClient, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setitem(api.ACADEMIC_SOURCE_SHA256, "sec7.py", "0" * 64)
+    _, source = _session06_test_image()
+    assert client.get("/api/sessions/07/operations").status_code == 409
+    assert _run_session07(client, source, "quantize_5bit").status_code == 409
+
+
+def test_session07_is_published_in_the_lesson_catalogue(client: TestClient):
+    lessons = client.get("/api/lessons").json()
+    assert [item["id"] for item in lessons] == ["session-04", "session-05", "session-06", "session-07"]
+    session07 = lessons[-1]
+    assert session07["session_number"] == 7
+    assert session07["learning_label"] == "L4"
+    assert session07["source_filename"] == "sec7.py"
+    assert session07["status"] == "published"

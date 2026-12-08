@@ -23,7 +23,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     import shutil
 
     source_root = Path(api.__file__).resolve().parents[1]
-    for filename in ("sec4.py", "sec5.py", "sec6.py"):
+    for filename in ("sec4.py", "sec5.py", "sec6.py", "sec7.py"):
         shutil.copy2(source_root / filename, tmp_path / filename)
     data_dir = tmp_path / "data"
     source_dir = data_dir / "official_sources"
@@ -119,7 +119,7 @@ def test_execute_endpoint_runs_edited_code(client: TestClient, image_bytes: byte
 def test_execute_endpoint_rejects_empty_and_unknown_requests(client: TestClient, image_bytes: bytes):
     empty = client.post("/api/sessions/05/execute", data={"code": "   "})
     assert empty.status_code == 422
-    unknown = client.post("/api/sessions/07/execute", data={"code": "print(1)"})
+    unknown = client.post("/api/sessions/08/execute", data={"code": "print(1)"})
     assert unknown.status_code == 404
     bad_file = client.post(
         "/api/sessions/04/execute",

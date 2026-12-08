@@ -16,6 +16,7 @@ from starlette.concurrency import run_in_threadpool
 from backend.services.session04_adapter import OPERATIONS as SESSION04_OPERATIONS, process_session04_image
 from backend.services.session05_adapter import OPERATIONS as SESSION05_OPERATIONS, process_session05_image
 from backend.services.session06_adapter import OPERATIONS as SESSION06_OPERATIONS, process_session06_image
+from backend.services.session07_adapter import OPERATIONS as SESSION07_OPERATIONS, process_session07_image
 from backend.services.code_sandbox import MAX_CODE_CHARS, run_student_code
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -35,6 +36,7 @@ ACADEMIC_SOURCE_SHA256 = {
     "sec4.py": "c957a4dee56f9cecd5f29a42a1d4579cd1138dc3fbec8008920fb1c4e66c73a7",
     "sec5.py": "9e25fd6506109f4220dca6f0e304380832d3a74b0e4f82711828445eaa8c0b84",
     "sec6.py": "d13ca6babdeee0f254350caad758ce1d8aa5aa07ca1b5c18ac563a7dbd966a13",
+    "sec7.py": "67fa4a402b55ccf55f32b4ec15044cb187256c9bd4ef066e47991efbe043b376",
 }
 
 BUILTIN_SESSIONS = [
@@ -62,6 +64,14 @@ BUILTIN_SESSIONS = [
         "description": "Subtractive color representation, CMY channels, CMYK ink separations, and RGB reconstruction.",
         "filename": "sec6.py",
     },
+    {
+        "id": "session-07",
+        "number": 7,
+        "label": "L4",
+        "title": "Image Quantization with Python, NumPy & OpenCV",
+        "description": "Bit-depth reduction: linspace bin edges, digitize indexing, quantized images at 5, 4, 3, and 2 bits, and 2-bit and 1-bit array tasks.",
+        "filename": "sec7.py",
+    },
 ]
 
 @asynccontextmanager
@@ -72,8 +82,8 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Multimedia Lab API",
-    version="0.8.0",
-    description="Local-first Multimedia learning platform with source-backed Session 04, 05, and 06 processing.",
+    version="0.9.0",
+    description="Local-first Multimedia learning platform with source-backed Session 04, 05, 06, and 07 processing.",
     lifespan=lifespan,
 )
 
@@ -206,7 +216,7 @@ def init_database() -> None:
 
 @app.get("/api/health")
 def health() -> dict[str, Any]:
-    return {"status": "ok", "service": "multimedia-lab-api", "version": "0.8.0"}
+    return {"status": "ok", "service": "multimedia-lab-api", "version": "0.9.0"}
 
 
 SOURCE_SPANS: dict[int, dict[str, tuple[int, int]]] = {
@@ -223,6 +233,11 @@ SOURCE_SPANS: dict[int, dict[str, tuple[int, int]]] = {
     6: {
         "cmy_conversion": (34, 54), "cmyk_conversion": (77, 116),
         "rgb_reconstruction": (118, 126), "pixel_rgb_to_cmyk": (135, 150),
+    },
+    7: {
+        "rgb_conversion": (27, 29), "quantize_5bit": (39, 42), "quantize_4bit": (44, 47),
+        "quantize_3bit": (49, 52), "quantize_2bit": (54, 57), "quantization_grid": (62, 90),
+        "task_2bit_array": (96, 103), "task_1bit_array": (105, 109),
     },
 }
 
@@ -337,7 +352,37 @@ async def process_session06(
         raise HTTPException(status_code=500, detail="Session 06 color processing failed. Check the image and try again.") from exc
 
 
-SESSION_SOURCE_FILES = {4: "sec4.py", 5: "sec5.py", 6: "sec6.py"}
+@app.get("/api/sessions/07/operations")
+def session07_operations() -> dict[str, Any]:
+    """Expose only the quantization operations found in the protected Session 07 source."""
+    require_approved_academic_source("sec7.py")
+    return {"session": 7, "operations": operations_with_source(7, "sec7.py", SESSION07_OPERATIONS)}
+
+
+@app.post("/api/sessions/07/process")
+async def process_session07(
+    file: UploadFile = File(...),
+    operation: str = Form(...),
+) -> dict[str, Any]:
+    """Run one source-backed Session 07 quantization operation through its adapter."""
+    require_approved_academic_source("sec7.py")
+    original_name = Path(file.filename or "").name
+    if not original_name or Path(original_name).suffix.lower() not in ALLOWED_IMAGE_SUFFIXES:
+        raise HTTPException(status_code=415, detail="Upload a PNG, JPG, JPEG, or WEBP image.")
+    raw = await file.read(MAX_IMAGE_BYTES + 1)
+    if not raw:
+        raise HTTPException(status_code=400, detail="The uploaded image is empty.")
+    if len(raw) > MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="Image exceeds the 12 MB upload limit.")
+    try:
+        return await run_in_threadpool(process_session07_image, raw, operation)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Quantization failed. Check the image and try again.") from exc
+
+
+SESSION_SOURCE_FILES = {4: "sec4.py", 5: "sec5.py", 6: "sec6.py", 7: "sec7.py"}
 EXECUTION_SLOTS = threading.BoundedSemaphore(2)
 EXECUTION_TIMEOUT_SECONDS = 8.0
 
@@ -386,7 +431,7 @@ def public_lessons() -> list[dict[str, Any]]:
             """SELECT id, session_number, learning_label, title, description,
                       source_filename, status
                FROM lessons
-               WHERE id IN ('session-04', 'session-05', 'session-06')
+               WHERE id IN ('session-04', 'session-05', 'session-06', 'session-07')
                  AND status = 'published' AND is_visible = 1
                ORDER BY session_number"""
         ).fetchall()

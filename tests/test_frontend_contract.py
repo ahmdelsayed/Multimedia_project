@@ -106,10 +106,10 @@ def test_workspace_lesson_navigation_has_an_accessible_expandable_submenu():
     assert 'id="lesson-nav-toggle"' in index
     assert 'aria-expanded="false"' in index
     assert 'id="lesson-subnav" hidden' in index
-    for session in ("04", "05", "06"):
+    for session in ("04", "05", "06", "07"):
         assert f'href="#/lesson/session-{session}"' in index
     assert "setLessonMenuExpanded(!expanded)" in main
-    assert "navSession04" in localization and "navSession06" in localization
+    assert "navSession04" in localization and "navSession06" in localization and "navSession07" in localization
 
 
 def test_removed_project_pages_have_no_navigation_or_rendering_code():
@@ -136,7 +136,7 @@ def test_non_lab_modules_are_gone():
     assert not (root / "compiler_worker").exists()
     assert not (root / "backend/services/sandbox_worker.py").exists()
     assert not (root / "docker-compose.yml").exists()
-    for removed in ("compare", "compiler", "session07", "session-07"):
+    for removed in ("compare", "compiler", "session08", "session-08"):
         assert removed not in index
         assert removed not in main
         assert removed not in lessons

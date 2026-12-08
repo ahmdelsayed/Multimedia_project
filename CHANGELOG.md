@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.9.0
+
+- Session 07, Image Quantization with Python, NumPy & OpenCV, is now a fourth practical session next to 04, 05 and 06, built the same way: lesson card in the library, sidebar entry (L4), the same three-panel page, operation cards taken from the instructor source with their line spans, and the VS Code style editable editor with Run and Reset.
+- `sec7.py` is stored exactly as served by the course site, 4,591 bytes, SHA-256 `67fa4a402b55ccf55f32b4ec15044cb187256c9bd4ef066e47991efbe043b376`. It is added to the locked hash table, the source-integrity tests and the source-span map, and the session API refuses to run if the file changes.
+- Eight Session 07 operations: BGR to RGB and image properties, 5-bit (32 levels), 4-bit (16 levels), 3-bit (8 levels) and 2-bit (4 levels) quantization, the 2x3 comparison figure, and the two student tasks on the fixed `[[0, 50, 100, 150, 200, 255]]` array at 2 bits and 1 bit.
+- Every quantization result uses the source's own pipeline: `np.linspace(0, image.max(), 2**bits)`, `np.digitize`, then `np.vectorize(bins.tolist().__getitem__)(index - 1)`.
+- The lesson catalogue, `/api/lessons`, the sidebar count and both languages now carry four sessions; the value-table renderer also handles plain numeric arrays for the two student tasks.
+- Sessions 04, 05 and 06 and their seven, eight and four operations are untouched, and `sec4.py`, `sec5.py`, `sec6.py` and `app.py` stay byte-identical.
+- Tests: 95 -> 103. Added Session 07 source-excerpt, quantization-formula, comparison-figure, student-task, rejection, source-guard and catalogue cases.
+
 ## v0.8.0
 
 - Panel C is now a Visual Studio Code style editor over the instructor excerpt: title bar, active file tab, breadcrumbs, line-number gutter, Python syntax highlighting, status bar, run/reset toolbar and an output terminal.

@@ -15,6 +15,10 @@ const fallbackLessons = [
   {
     id: "session-06", number: "06", learningLabel: "L3", file: "sec6.py", titleKey: "session06", descKey: "session06Desc",
     sourcePresent: true, sourceHeader: "Session: 06 - Color Models: CMY & CMYK with Python & OpenCV"
+  },
+  {
+    id: "session-07", number: "07", learningLabel: "L4", file: "sec7.py", titleKey: "session07", descKey: "session07Desc",
+    sourcePresent: true, sourceHeader: "Session: 07 - Image Quantization with Python, NumPy & OpenCV"
   }
 ];
 
@@ -552,6 +556,14 @@ export function bindLessonUploader(root, notify) {
           info: `Shape: ${JSON.stringify(payload.output?.shape || [])}`
         });
       }
+    } else if (Array.isArray(payload.output_values) && procView) {
+      const labels = Array.isArray(payload.value_labels) ? payload.value_labels : null;
+      procView.innerHTML = `
+        <div class="cmyk-value-result" style="width:100%;min-height:auto;padding:12px;">
+          <strong>${escapeHTML(label)}</strong>
+          <div class="cmyk-values">${payload.output_values.map((v, i) => `<span><small>${escapeHTML(labels?.[i] ?? String(i))}</small><b>${Number(v)}</b></span>`).join("")}</div>
+        </div>`;
+      if (zoomProcBtn) zoomProcBtn.style.display = "none";
     } else if (payload.cmyk_values && procView) {
       procView.innerHTML = `
         <div class="cmyk-value-result" style="width:100%;min-height:auto;padding:12px;">
