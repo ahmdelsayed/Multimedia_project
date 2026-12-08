@@ -10,13 +10,15 @@ The SHA-256 values below were calculated from the original `MM_Project.zip` supp
 | `sec4.py` | `c957a4dee56f9cecd5f29a42a1d4579cd1138dc3fbec8008920fb1c4e66c73a7` | MATCH |
 | `sec5.py` | `9e25fd6506109f4220dca6f0e304380832d3a74b0e4f82711828445eaa8c0b84` | MATCH |
 | `sec6.py` | `d13ca6babdeee0f254350caad758ce1d8aa5aa07ca1b5c18ac563a7dbd966a13` | MATCH |
+| `sec7.py` | `67fa4a402b55ccf55f32b4ec15044cb187256c9bd4ef066e47991efbe043b376` | MATCH |
 
-`sec7.py` was not supplied and must not be fabricated.
+`sec7.py` was not part of `MM_Project.zip`. It was downloaded from the course site for Session 07 (`https://constella.web.app/multimedia/session07_image_quantization.py`, 4,591 bytes) and stored unchanged; its hash above matches the file the course page serves.
 
 ## Source structure and integration
 
 - `sec4.py`: no function or class definitions. Session 04 adapters reproduce the exact cited statements and parameters.
 - `sec5.py`: no function or class definitions. Session 05 adapters preserve the explicit manual nested-loop histogram and mirror the cited OpenCV/Matplotlib calls.
+- `sec7.py`: no function or class definitions. Session 07 adapters reproduce the `np.linspace` / `np.digitize` / `np.vectorize` quantization pipeline exactly, including the two student tasks on the fixed `[0, 50, 100, 150, 200, 255]` array.
 - `sec6.py`: one function, `rgb_to_cmyk(r, g, b)`, at lines 135–150; all image-level CMY/CMYK processing is at module scope. The adapter mirrors those formulas and calls the original function definition for the single-pixel exercise.
 
 The original files are not edited. Their module-level code is not imported or executed by the lesson adapters because it performs file I/O and plotting. The only extracted executable academic source is the hash-verified `rgb_to_cmyk` function body; it is compiled as the exact function node, with no other statements from `sec6.py` executed.

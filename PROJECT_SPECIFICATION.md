@@ -1,6 +1,6 @@
 # Multimedia Lab — project specification snapshot
 
-> **Current state (v0.7.0, 2026-12-09):** the site serves only the operations that exist in `sec4.py`, `sec5.py` and `sec6.py`. The generated OpenCV workspace tools, the editable-code playground, the in-lesson Compare workspace, Compiler Online (with `compiler_worker/`, `sandbox_worker.py` and `docker-compose.yml`) and the reserved Session 07 placeholder were removed. Any mention of them below is a record of the earlier v0.6.0 build.
+> **Current state (v0.9.0, 2026-12-09):** the site serves four practical sessions, grounded in `sec4.py`, `sec5.py`, `sec6.py` and `sec7.py`. Panel C of every lesson is a Visual Studio Code style editor whose code the student can edit and run through a sandboxed endpoint, while an unedited Run still uses the hash-verified session adapter. The generated OpenCV workspace tools, the in-lesson Compare workspace and Compiler Online (with `compiler_worker/`, `sandbox_worker.py` and `docker-compose.yml`) remain removed. Any mention of them below is a record of the earlier v0.6.0 build.
 
 **Product:** Interactive Multimedia Learning & Programming Platform  
 **Course display name:** Multimedia  
