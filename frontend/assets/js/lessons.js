@@ -773,6 +773,27 @@ export function bindLessonUploader(root, notify) {
       editor.setTerminalHTML(chunks.join(""));
       editor.setProblemCount(payload.error ? 1 : 0);
     }
+    // Panel A follows the edited run: the image the code produced, or its printed output.
+    if (payload.image_base64 && procView) {
+      const src = `data:image/png;base64,${payload.image_base64}`;
+      const outLabel = lang === "ar" ? "ناتج الكود المعدّل" : "Output of your code";
+      procView.innerHTML = `<img src="${src}" alt="${escapeHTML(outLabel)}" id="active-proc-img">`;
+      if (zoomProcBtn) {
+        zoomProcBtn.style.display = "inline-flex";
+        zoomProcBtn.onclick = () => openLightbox({ src, title: outLabel, alt: outLabel, info: payload.image_source || "" });
+      }
+    } else if (procView && !payload.error) {
+      const printed = String(payload.stdout || "").trim();
+      procView.innerHTML = `<div class="editor-only-output">${escapeHTML(printed || (lang === "ar" ? "هذا التشغيل لا ينتج صورة." : "This run produced no image."))}</div>`;
+      if (zoomProcBtn) zoomProcBtn.style.display = "none";
+    }
+    if (payload.image && procDims) {
+      procDims.textContent = `${payload.image.width} × ${payload.image.height} × ${payload.image.channels} px`;
+    } else if (procDims && !payload.error) {
+      procDims.textContent = "—";
+    }
+    if (procChannels) procChannels.textContent = payload.image ? String(payload.image.channels) : "—";
+    if (procStateText) procStateText.textContent = lang === "ar" ? "من الكود المعدّل" : "From your code";
     if (status) {
       status.textContent = payload.error
         ? (lang === "ar" ? `فشل تنفيذ الكود: ${payload.error.type}` : `Code run failed: ${payload.error.type}`)

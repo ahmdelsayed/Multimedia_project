@@ -66,6 +66,20 @@ def test_editor_runs_the_session07_vectorize_idiom(image_bytes: bytes):
     assert "levels" in result["stdout"]
 
 
+def test_editor_output_follows_edited_values(image_bytes: bytes):
+    """The resize numbers he edits must change the image the editor returns."""
+    small = "import cv2\nresized = cv2.resize(img, (300, 300))\n"
+    large = "import cv2\nresized = cv2.resize(img, (700, 900))\n"
+    first = run_student_code(small, image_bytes, "test_sample.png")
+    second = run_student_code(large, image_bytes, "test_sample.png")
+    assert first["ok"] is True, first["error"]
+    assert second["ok"] is True, second["error"]
+    assert (first["image"]["width"], first["image"]["height"]) == (300, 300)
+    assert (second["image"]["width"], second["image"]["height"]) == (700, 900)
+    assert first["image_base64"] != second["image_base64"]
+    assert first["image_source"] == "variable:resized"
+
+
 def test_editor_prints_matplotlib_figure(image_bytes: bytes):
     code = "import matplotlib.pyplot as plt\nplt.plot([1, 2, 3], [2, 4, 9])\nplt.show()\n"
     result = run_student_code(code, image_bytes, "test_sample.png")

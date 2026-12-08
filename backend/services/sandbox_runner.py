@@ -212,6 +212,47 @@ def _image_to_png(mat) -> bytes | None:
     return buffer.tobytes()
 
 
+def _last_assigned_image(code: str, namespace: dict):
+    """Return the last image array the student assigned.
+
+    The instructor excerpts compute a result (``resized = cv2.resize(img, ...)``)
+    without calling ``cv2.imshow`` or ``plt.show``, so nothing would reach the
+    output panel. The most recent top-level image assignment is shown instead, so
+    editing a number in the editor visibly changes the result.
+    """
+    import ast as _ast
+    import numpy as np
+
+    try:
+        tree = _ast.parse(code)
+    except SyntaxError:
+        return None, None
+    names = []
+    for node in tree.body:
+        targets = []
+        if isinstance(node, _ast.Assign):
+            targets = node.targets
+        elif isinstance(node, (_ast.AnnAssign, _ast.AugAssign)):
+            targets = [node.target]
+        for target in targets:
+            if isinstance(target, _ast.Name):
+                names.append(target.id)
+    for name in reversed(names):
+        if name in {"img", "bgr_image", "image_path"}:
+            continue
+        value = namespace.get(name)
+        if not isinstance(value, np.ndarray) or value.size == 0 or value.ndim not in (2, 3):
+            continue
+        if value.ndim == 3 and value.shape[2] not in (1, 3, 4):
+            continue
+        if value.dtype.kind not in ("u", "i", "f"):
+            continue
+        if min(value.shape[:2]) < 2:
+            continue
+        return name, value
+    return None, None
+
+
 def _image_summary(mat) -> dict:
     import numpy as np
 
@@ -387,6 +428,11 @@ def main() -> int:
                 buffer = io.BytesIO()
                 figure.savefig(buffer, format="png", bbox_inches="tight", dpi=110)
                 captured["image"] = ("matplotlib", buffer.getvalue())
+        if "image" not in captured:
+            variable_name, variable_value = _last_assigned_image(code, globals_dict)
+            if variable_value is not None:
+                captured["image"] = variable_value
+                captured["source"] = f"variable:{variable_name}"
     except BaseException as exc:  # noqa: BLE001 - report every failure to the student
         ok = False
         error = _error_details(exc)
