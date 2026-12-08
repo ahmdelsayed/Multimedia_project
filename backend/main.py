@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager, contextmanager
 import hashlib
 import re
 import sqlite3
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,7 @@ from starlette.concurrency import run_in_threadpool
 from backend.services.session04_adapter import OPERATIONS as SESSION04_OPERATIONS, process_session04_image
 from backend.services.session05_adapter import OPERATIONS as SESSION05_OPERATIONS, process_session05_image
 from backend.services.session06_adapter import OPERATIONS as SESSION06_OPERATIONS, process_session06_image
+from backend.services.code_sandbox import MAX_CODE_CHARS, run_student_code
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 FRONTEND_DIR = PROJECT_ROOT / "frontend"
@@ -70,7 +72,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Multimedia Lab API",
-    version="0.7.0",
+    version="0.8.0",
     description="Local-first Multimedia learning platform with source-backed Session 04, 05, and 06 processing.",
     lifespan=lifespan,
 )
@@ -204,7 +206,7 @@ def init_database() -> None:
 
 @app.get("/api/health")
 def health() -> dict[str, Any]:
-    return {"status": "ok", "service": "multimedia-lab-api", "version": "0.7.0"}
+    return {"status": "ok", "service": "multimedia-lab-api", "version": "0.8.0"}
 
 
 SOURCE_SPANS: dict[int, dict[str, tuple[int, int]]] = {
@@ -333,6 +335,48 @@ async def process_session06(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=500, detail="Session 06 color processing failed. Check the image and try again.") from exc
+
+
+SESSION_SOURCE_FILES = {4: "sec4.py", 5: "sec5.py", 6: "sec6.py"}
+EXECUTION_SLOTS = threading.BoundedSemaphore(2)
+EXECUTION_TIMEOUT_SECONDS = 8.0
+
+
+@app.post("/api/sessions/{session_number}/execute")
+async def execute_session_code(
+    session_number: int,
+    code: str = Form(...),
+    file: UploadFile | None = File(default=None),
+) -> dict[str, Any]:
+    """Run whatever the student has written in the lab editor for one session."""
+    if session_number not in SESSION_SOURCE_FILES:
+        raise HTTPException(status_code=404, detail="Unknown session.")
+    require_approved_academic_source(SESSION_SOURCE_FILES[session_number])
+    if not code.strip():
+        raise HTTPException(status_code=422, detail="Write some code in the editor before running it.")
+    if len(code) > MAX_CODE_CHARS:
+        raise HTTPException(status_code=413, detail=f"The editor holds at most {MAX_CODE_CHARS} characters of code.")
+
+    raw: bytes | None = None
+    upload_name: str | None = None
+    if file is not None and file.filename:
+        upload_name = Path(file.filename).name
+        if Path(upload_name).suffix.lower() not in ALLOWED_IMAGE_SUFFIXES:
+            raise HTTPException(status_code=415, detail="Upload a PNG, JPG, JPEG, or WEBP image.")
+        raw = await file.read(MAX_IMAGE_BYTES + 1)
+        if not raw:
+            raise HTTPException(status_code=400, detail="The uploaded image is empty.")
+        if len(raw) > MAX_IMAGE_BYTES:
+            raise HTTPException(status_code=413, detail="Image exceeds the 12 MB upload limit.")
+
+    if not EXECUTION_SLOTS.acquire(timeout=12):
+        raise HTTPException(status_code=503, detail="The lab editor is busy. Try again in a moment.")
+    try:
+        return await run_in_threadpool(run_student_code, code, raw, upload_name, EXECUTION_TIMEOUT_SECONDS)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    finally:
+        EXECUTION_SLOTS.release()
 
 
 @app.get("/api/lessons")

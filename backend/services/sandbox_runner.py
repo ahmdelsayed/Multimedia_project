@@ -1,0 +1,429 @@
+"""Child process that executes student-edited lab code in a locked-down sandbox.
+
+This module is started as a separate process by :mod:`backend.services.code_sandbox`
+so that a runaway script can be killed without touching the API process. It reads a
+JSON payload from stdin, runs the submitted code with a restricted set of builtins
+and imports, and writes a JSON result file.
+
+Nothing here imports the protected instructor files. The uploaded image is provided
+to the script as ``img`` / ``bgr_image`` / ``image`` (OpenCV BGR order) and
+``cv2.imread`` is answered from that same image, so the instructor's own lines run
+unchanged without touching the filesystem.
+"""
+from __future__ import annotations
+
+import base64
+import builtins
+import io
+import json
+import os
+import sys
+import time
+import traceback
+from pathlib import Path
+
+builtins_import = builtins.__import__
+
+ALLOWED_IMPORT_NAMES = {
+    "os",
+    "cv2",
+    "numpy",
+    "math",
+    "statistics",
+    "random",
+    "matplotlib",
+    "matplotlib.pyplot",
+}
+ALLOWED_IMPORT_ROOTS = {"cv2", "numpy", "math", "statistics", "random", "matplotlib", "os"}
+
+MAX_STDOUT_CHARS = 20_000
+MAX_IMAGE_BYTES = 4_000_000
+STUDENT_FILENAME = "<student-code>"
+
+# Memory and CPU ceilings applied after the heavy libraries are imported.
+ADDRESS_SPACE_LIMIT = 900 * 1024 * 1024
+CPU_SECONDS = 4
+FILE_SIZE_LIMIT = 8 * 1024 * 1024
+
+
+def _apply_limits() -> None:
+    try:
+        import resource
+
+        resource.setrlimit(resource.RLIMIT_AS, (ADDRESS_SPACE_LIMIT, ADDRESS_SPACE_LIMIT))
+        resource.setrlimit(resource.RLIMIT_CPU, (CPU_SECONDS, CPU_SECONDS + 1))
+        resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
+        resource.setrlimit(resource.RLIMIT_FSIZE, (FILE_SIZE_LIMIT, FILE_SIZE_LIMIT))
+    except Exception:  # pragma: no cover - best effort on non-POSIX platforms
+        pass
+
+
+class CapturedOutput(io.StringIO):
+    """stdout replacement that keeps the first ``MAX_STDOUT_CHARS`` characters."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.truncated = False
+        self._kept = 0
+
+    def write(self, text: str) -> int:  # type: ignore[override]
+        if not isinstance(text, str):
+            text = str(text)
+        room = MAX_STDOUT_CHARS - self._kept
+        if room <= 0:
+            self.truncated = True
+            return len(text)
+        if len(text) > room:
+            text = text[:room]
+            self.truncated = True
+        self._kept += len(text)
+        return super().write(text)
+
+
+def _build_numpy(module):
+    """Wrap numpy so the file-reading entry points stay closed."""
+    blocked = {
+        "fromfile",
+        "load",
+        "loadtxt",
+        "genfromtxt",
+        "memmap",
+        "save",
+        "savez",
+        "savez_compressed",
+        "savetxt",
+        "fromregex",
+        "DataSource",
+    }
+
+    class NumpyProxy:
+        def __getattr__(self, name):
+            if name in blocked:
+                raise PermissionError(f"numpy.{name} is not available in the lab editor.")
+            return getattr(module, name)
+
+    return NumpyProxy()
+
+
+def _build_cv2(module, image):
+    """Wrap cv2 so file and window calls never reach the real filesystem."""
+
+    class CV2Proxy:
+        def __getattr__(self, name):
+            return getattr(module, name)
+
+        def imread(self, *_args, **_kwargs):
+            if image is None:
+                raise FileNotFoundError("No image was uploaded for this run.")
+            return image.copy()
+
+        def imwrite(self, *_args, **_kwargs):
+            raise PermissionError("Writing files is not allowed in the lab editor.")
+
+        def imshow(self, _window_name, mat):
+            captured["image"] = mat
+            captured["source"] = "cv2.imshow"
+
+        def FileStorage(self, *_args, **_kwargs):
+            raise PermissionError("Reading files is not allowed in the lab editor.")
+
+        def VideoCapture(self, *_args, **_kwargs):
+            raise PermissionError("Reading video files is not allowed in the lab editor.")
+
+        def namedWindow(self, *_args, **_kwargs):
+            return None
+
+        def waitKey(self, *_args, **_kwargs):
+            return -1
+
+        def destroyAllWindows(self, *_args, **_kwargs):
+            return None
+
+        def destroyWindow(self, *_args, **_kwargs):
+            return None
+
+    return CV2Proxy()
+
+
+def _build_os_stub():
+    class _Path:
+        sep = "/"
+
+        @staticmethod
+        def exists(_path):
+            return True
+
+        @staticmethod
+        def isfile(_path):
+            return False
+
+        @staticmethod
+        def isdir(_path):
+            return False
+
+        @staticmethod
+        def join(*parts):
+            return "/".join(str(part).strip("/") for part in parts)
+
+        @staticmethod
+        def basename(path):
+            return str(path).split("/")[-1]
+
+    class OsStub:
+        path = _Path()
+        sep = "/"
+
+        def __getattr__(self, name):
+            raise AttributeError(
+                f"os.{name} is not available in the lab editor. File and process access is blocked."
+            )
+
+    return OsStub()
+
+
+def _image_to_png(mat) -> bytes | None:
+    """Convert an OpenCV/numpy image to PNG bytes."""
+    import cv2
+    import numpy as np
+
+    if mat is None:
+        return None
+    array = np.asarray(mat)
+    if array.size == 0:
+        return None
+    if array.dtype != np.uint8:
+        array = np.clip(array, 0, 255)
+        if array.max() <= 1.0:
+            array = array * 255.0
+        array = array.astype(np.uint8)
+    if array.ndim == 2:
+        pass
+    elif array.ndim == 3 and array.shape[2] == 1:
+        array = array[:, :, 0]
+    elif array.ndim == 3 and array.shape[2] == 4:
+        array = cv2.cvtColor(array, cv2.COLOR_BGRA2BGR)
+    elif array.ndim == 3 and array.shape[2] == 3:
+        pass
+    else:
+        raise ValueError(f"Unsupported image shape for display: {array.shape}")
+    ok, buffer = cv2.imencode(".png", array)
+    if not ok:
+        return None
+    return buffer.tobytes()
+
+
+def _image_summary(mat) -> dict:
+    import numpy as np
+
+    array = np.asarray(mat)
+    height, width = array.shape[:2]
+    channels = 1 if array.ndim == 2 else int(array.shape[2])
+    return {
+        "width": int(width),
+        "height": int(height),
+        "channels": int(channels),
+        "dtype": str(array.dtype),
+    }
+
+
+captured: dict = {}
+
+
+def _error_details(exc: BaseException) -> dict:
+    line = None
+    for frame in traceback.extract_tb(exc.__traceback__):
+        if frame.filename == STUDENT_FILENAME:
+            line = frame.lineno
+    return {
+        "type": type(exc).__name__,
+        "message": str(exc) or type(exc).__name__,
+        "line": line,
+    }
+
+
+def main() -> int:
+    result_path = Path(sys.argv[1])
+    payload = json.loads(sys.stdin.read() or "{}")
+    code = str(payload.get("code") or "")
+    image_b64 = payload.get("image_base64") or ""
+
+    started = time.perf_counter()
+
+    # Heavy imports happen before the memory ceiling is applied so that OpenCV and
+    # matplotlib can map their shared libraries.
+    import numpy as np
+    import cv2 as _cv2
+    os.environ.setdefault("MPLBACKEND", "Agg")
+    os.environ.setdefault("MPLCONFIGDIR", str(Path(payload.get("cache_dir") or "/tmp") / "mpl"))
+
+    import matplotlib
+
+    matplotlib.use("Agg", force=True)
+    import matplotlib.pyplot as plt
+
+    _apply_limits()
+
+    image = None
+    if image_b64:
+        raw = base64.b64decode(image_b64)
+        buffer = np.frombuffer(raw, dtype=np.uint8)
+        image = _cv2.imdecode(buffer, _cv2.IMREAD_COLOR)
+
+    cv2 = _build_cv2(_cv2, image)
+    np_sandboxed = _build_numpy(np)
+    os_stub = _build_os_stub()
+
+    def _show(*_args, **_kwargs):
+        figure = plt.gcf()
+        buffer = io.BytesIO()
+        figure.savefig(buffer, format="png", bbox_inches="tight", dpi=110)
+        captured["image"] = ("matplotlib", buffer.getvalue())
+        plt.close(figure)
+
+    plt.show = _show  # type: ignore[assignment]
+
+    def _blocked_pyplot_file(*_args, **_kwargs):
+        raise PermissionError("Reading image files is not allowed in the lab editor. The uploaded image is available as img.")
+
+    plt.imread = _blocked_pyplot_file  # type: ignore[assignment]
+
+    def _restricted_import(name, _globals=None, _locals=None, fromlist=(), level=0):
+        root = name.split(".")[0]
+        if level != 0 or not (name in ALLOWED_IMPORT_NAMES or root in ALLOWED_IMPORT_ROOTS):
+            raise ImportError(f"import of '{name}' is not allowed in the lab editor.")
+        if root == "os":
+            return os_stub
+        if root == "cv2":
+            return cv2
+        if root == "numpy":
+            return np_sandboxed
+        if root == "matplotlib" and name not in {"matplotlib", "matplotlib.pyplot"}:
+            raise ImportError(f"import of '{name}' is not allowed in the lab editor.")
+        return builtins_import(name, _globals, _locals, fromlist, level)
+
+    safe_builtins = {
+        "print": print,
+        "len": len,
+        "range": range,
+        "enumerate": enumerate,
+        "zip": zip,
+        "map": map,
+        "filter": filter,
+        "sum": sum,
+        "min": min,
+        "max": max,
+        "abs": abs,
+        "round": round,
+        "sorted": sorted,
+        "reversed": reversed,
+        "list": list,
+        "dict": dict,
+        "set": set,
+        "tuple": tuple,
+        "str": str,
+        "int": int,
+        "float": float,
+        "bool": bool,
+        "bytes": bytes,
+        "bytearray": bytearray,
+        "isinstance": isinstance,
+        "issubclass": issubclass,
+        "type": type,
+        "any": any,
+        "all": all,
+        "divmod": divmod,
+        "pow": pow,
+        "format": format,
+        "repr": repr,
+        "chr": chr,
+        "ord": ord,
+        "slice": slice,
+        "object": object,
+        "Exception": Exception,
+        "ValueError": ValueError,
+        "TypeError": TypeError,
+        "KeyError": KeyError,
+        "IndexError": IndexError,
+        "ZeroDivisionError": ZeroDivisionError,
+        "RuntimeError": RuntimeError,
+        "ArithmeticError": ArithmeticError,
+        "StopIteration": StopIteration,
+        "NotImplementedError": NotImplementedError,
+        "AssertionError": AssertionError,
+        "True": True,
+        "False": False,
+        "None": None,
+        "__import__": _restricted_import,
+    }
+
+    globals_dict = {
+        "__builtins__": safe_builtins,
+        "__name__": "__main__",
+        "cv2": cv2,
+        "np": np_sandboxed,
+        "numpy": np_sandboxed,
+        "plt": plt,
+        "matplotlib": matplotlib,
+        "os": os_stub,
+    }
+    if image is not None:
+        globals_dict["img"] = image
+        globals_dict["bgr_image"] = image
+        globals_dict["image"] = image
+        globals_dict["image_path"] = payload.get("image_filename") or "image_name.jpg"
+
+    stdout = CapturedOutput()
+    stderr = CapturedOutput()
+    error = None
+    ok = True
+    old_stdout, old_stderr = sys.stdout, sys.stderr
+    sys.stdout, sys.stderr = stdout, stderr
+    try:
+        compiled = compile(code, STUDENT_FILENAME, "exec")
+        exec(compiled, globals_dict)  # noqa: S102 - intentional sandboxed execution
+        if "image" not in captured:
+            for figure_number in plt.get_fignums():
+                figure = plt.figure(figure_number)
+                buffer = io.BytesIO()
+                figure.savefig(buffer, format="png", bbox_inches="tight", dpi=110)
+                captured["image"] = ("matplotlib", buffer.getvalue())
+    except BaseException as exc:  # noqa: BLE001 - report every failure to the student
+        ok = False
+        error = _error_details(exc)
+    finally:
+        sys.stdout, sys.stderr = old_stdout, old_stderr
+
+    image_b64_out = None
+    image_summary = None
+    image_source = None
+    if captured.get("image") is not None:
+        try:
+            if isinstance(captured["image"], tuple):
+                image_source, png_bytes = captured["image"]
+            else:
+                image_source = captured.get("source") or "cv2"
+                png_bytes = _image_to_png(captured["image"])
+                image_summary = _image_summary(captured["image"])
+            if png_bytes and len(png_bytes) <= MAX_IMAGE_BYTES:
+                image_b64_out = base64.b64encode(png_bytes).decode("ascii")
+        except Exception as exc:  # noqa: BLE001
+            error = error or _error_details(exc)
+
+    duration_ms = int((time.perf_counter() - started) * 1000)
+    result = {
+        "ok": ok,
+        "stdout": stdout.getvalue(),
+        "stderr": stderr.getvalue(),
+        "stdout_truncated": stdout.truncated,
+        "error": error,
+        "image_base64": image_b64_out,
+        "image_source": image_source,
+        "image": image_summary,
+        "duration_ms": duration_ms,
+    }
+    result_path.write_text(json.dumps(result), encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

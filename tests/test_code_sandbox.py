@@ -1,0 +1,129 @@
+from __future__ import annotations
+
+import base64
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+import backend.main as api
+from backend.services.code_sandbox import run_student_code
+
+ROOT = Path(__file__).resolve().parents[1]
+SAMPLE_IMAGE = ROOT / "test_sample.png"
+
+
+@pytest.fixture(scope="module")
+def image_bytes() -> bytes:
+    return SAMPLE_IMAGE.read_bytes()
+
+
+@pytest.fixture()
+def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    import shutil
+
+    source_root = Path(api.__file__).resolve().parents[1]
+    for filename in ("sec4.py", "sec5.py", "sec6.py"):
+        shutil.copy2(source_root / filename, tmp_path / filename)
+    data_dir = tmp_path / "data"
+    source_dir = data_dir / "official_sources"
+    monkeypatch.setattr(api, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(api, "DATA_DIR", data_dir)
+    monkeypatch.setattr(api, "SOURCE_DIR", source_dir)
+    monkeypatch.setattr(api, "DB_PATH", data_dir / "test.sqlite3")
+    api.init_database()
+    with TestClient(api.app) as test_client:
+        yield test_client
+
+
+def test_editor_runs_instructor_style_grayscale_code(image_bytes: bytes):
+    code = (
+        "import cv2\n"
+        "gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)\n"
+        "print('shape', gray.shape)\n"
+        "cv2.imshow('gray', gray)\n"
+        "cv2.waitKey(0)\n"
+    )
+    result = run_student_code(code, image_bytes, "test_sample.png")
+    assert result["ok"] is True, result["error"]
+    assert "shape (300, 400)" in result["stdout"]
+    assert result["image"]["channels"] == 1
+    assert result["image_base64"]
+
+
+def test_editor_prints_matplotlib_figure(image_bytes: bytes):
+    code = "import matplotlib.pyplot as plt\nplt.plot([1, 2, 3], [2, 4, 9])\nplt.show()\n"
+    result = run_student_code(code, image_bytes, "test_sample.png")
+    assert result["ok"] is True, result["error"]
+    assert result["image_source"] == "matplotlib"
+    assert result["image_base64"]
+
+
+def test_editor_reports_python_errors_with_line(image_bytes: bytes):
+    result = run_student_code("print(1 / 0)\n", image_bytes)
+    assert result["ok"] is False
+    assert result["error"]["type"] == "ZeroDivisionError"
+    assert result["error"]["line"] == 1
+
+
+def test_editor_stops_a_runaway_loop(image_bytes: bytes):
+    result = run_student_code("while True:\n    pass\n", image_bytes, timeout=12)
+    assert result["ok"] is False
+    assert result["timed_out"] is True
+    assert "time limit" in result["error"]["message"]
+
+
+def test_editor_blocks_network_and_system_imports(image_bytes: bytes):
+    for code in ("import socket\n", "import subprocess\n", "import os\nos.system('id')\n"):
+        result = run_student_code(code, image_bytes)
+        assert result["ok"] is False
+        assert result["error"]["type"] in {"CodeRejected", "AttributeError"}
+
+
+def test_editor_blocks_file_access(image_bytes: bytes):
+    result = run_student_code("print(open('/etc/passwd').read())\n", image_bytes)
+    assert result["ok"] is False
+    assert "open" in result["error"]["message"]
+
+    numpy_read = run_student_code("import numpy as np\nprint(np.fromfile('/etc/passwd'))\n", image_bytes)
+    assert numpy_read["ok"] is False
+    assert "fromfile" in numpy_read["error"]["message"]
+
+
+def test_editor_blocks_internal_attribute_escapes(image_bytes: bytes):
+    result = run_student_code("print(().__class__.__bases__)\n", image_bytes)
+    assert result["ok"] is False
+    assert result["error"]["type"] == "CodeRejected"
+
+
+def test_editor_cv2_imread_reads_the_uploaded_image_not_the_disk(image_bytes: bytes):
+    code = "import cv2\nloaded = cv2.imread('/etc/passwd')\nprint(loaded.shape)\n"
+    result = run_student_code(code, image_bytes, "test_sample.png")
+    assert result["ok"] is True, result["error"]
+    assert result["stdout"].strip() == "(300, 400, 3)"
+
+
+def test_execute_endpoint_runs_edited_code(client: TestClient, image_bytes: bytes):
+    response = client.post(
+        "/api/sessions/04/execute",
+        data={"code": "print('hello from the editor')\nprint(img.shape)\n"},
+        files={"file": ("test_sample.png", image_bytes, "image/png")},
+    )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["ok"] is True
+    assert "hello from the editor" in payload["stdout"]
+    assert "(300, 400, 3)" in payload["stdout"]
+
+
+def test_execute_endpoint_rejects_empty_and_unknown_requests(client: TestClient, image_bytes: bytes):
+    empty = client.post("/api/sessions/05/execute", data={"code": "   "})
+    assert empty.status_code == 422
+    unknown = client.post("/api/sessions/07/execute", data={"code": "print(1)"})
+    assert unknown.status_code == 404
+    bad_file = client.post(
+        "/api/sessions/04/execute",
+        data={"code": "print(1)"},
+        files={"file": ("notes.txt", b"not an image", "text/plain")},
+    )
+    assert bad_file.status_code == 415

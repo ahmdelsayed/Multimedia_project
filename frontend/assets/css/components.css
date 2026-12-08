@@ -798,3 +798,328 @@ html[dir="rtl"] .pending-panel p { line-height: 2; }
 html[dir="rtl"] .editor-error-alert {
   text-align: start;
 }
+
+/* ==========================================================================
+   Visual Studio Code style editor (Panel C)
+   Colours follow the VS Code Dark+ palette. Every colour is a variable on
+   .vs-editor so a light theme can override the block without touching markup.
+   ========================================================================== */
+.vs-editor {
+  --vs-bg: #1e1e1e;
+  --vs-bg-alt: #252526;
+  --vs-tab-bg: #2d2d2d;
+  --vs-titlebar-bg: #3c3c3c;
+  --vs-border: #3c3c3c;
+  --vs-border-soft: #2b2b2b;
+  --vs-text: #d4d4d4;
+  --vs-muted: #858585;
+  --vs-accent: #007acc;
+  --vs-accent-text: #ffffff;
+  --vs-caret: #aeafad;
+  --vs-selection: #264f78;
+  --vs-active-line: rgba(255, 255, 255, .045);
+  --vs-hover: rgba(255, 255, 255, .06);
+  --vs-tok-comment: #6a9955;
+  --vs-tok-string: #ce9178;
+  --vs-tok-keyword: #569cd6;
+  --vs-tok-control: #c586c0;
+  --vs-tok-number: #b5cea8;
+  --vs-tok-builtin: #dcdcaa;
+  --vs-tok-module: #4ec9b0;
+  --vs-tok-constant: #569cd6;
+  --vs-tok-function: #dcdcaa;
+  --vs-error: #f48771;
+  --vs-font: "SF Mono", "Menlo", "Consolas", "Liberation Mono", "Courier New", monospace;
+  --vs-line-height: 20px;
+  --vs-font-size: 12.5px;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--vs-border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--vs-bg);
+  color: var(--vs-text);
+  font-family: var(--vs-font);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .35);
+  direction: ltr;
+  text-align: left;
+}
+.vs-editor * {
+  box-sizing: border-box;
+}
+
+.vs-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: 30px;
+  padding: 0 12px;
+  background: var(--vs-titlebar-bg);
+  color: #cccccc;
+  font-size: 12px;
+  letter-spacing: .2px;
+}
+.vs-titlebar-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+.vs-window-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #5a5a5a;
+}
+.vs-window-dot:nth-child(1) { background: #ff5f57; }
+.vs-window-dot:nth-child(2) { background: #febc2e; }
+.vs-window-dot:nth-child(3) { background: #28c840; }
+
+.vs-tabs {
+  display: flex;
+  background: var(--vs-bg-alt);
+  border-bottom: 1px solid var(--vs-border);
+}
+.vs-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  color: #9d9d9d;
+  border-right: 1px solid var(--vs-border);
+  background: var(--vs-bg-alt);
+  position: relative;
+}
+.vs-tab.is-active {
+  background: var(--vs-bg);
+  color: #ffffff;
+}
+.vs-tab.is-active::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: var(--vs-accent);
+}
+.vs-tab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: #2b5b84;
+  color: #ffe082;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .2px;
+}
+.vs-tab-dirty {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d7ba7d;
+  opacity: 0;
+}
+.vs-tab-dirty.is-visible { opacity: 1; }
+.vs-tab-close {
+  color: #8d8d8d;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.vs-breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  font-size: 11.5px;
+  color: #a9a9a9;
+  background: var(--vs-bg);
+  border-bottom: 1px solid var(--vs-border-soft);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.vs-breadcrumb-sep { color: #6a6a6a; }
+.vs-breadcrumb-symbol { color: #dcdcaa; }
+
+.vs-editor-body {
+  display: flex;
+  height: 320px;
+  min-height: 220px;
+  max-height: 520px;
+  background: var(--vs-bg);
+  overflow: hidden;
+}
+.vs-gutter {
+  flex: 0 0 auto;
+  min-width: 46px;
+  padding: 10px 8px 10px 0;
+  text-align: right;
+  color: var(--vs-muted);
+  font-family: var(--vs-font);
+  font-size: var(--vs-font-size);
+  line-height: var(--vs-line-height);
+  user-select: none;
+  overflow: hidden;
+  background: var(--vs-bg);
+  border-right: 1px solid var(--vs-border-soft);
+}
+.vs-gutter span { display: block; }
+.vs-code-area {
+  position: relative;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+.vs-active-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 10px;
+  height: var(--vs-line-height);
+  background: var(--vs-active-line);
+  pointer-events: none;
+}
+.vs-highlight,
+.vs-input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  font-family: var(--vs-font);
+  font-size: var(--vs-font-size);
+  line-height: var(--vs-line-height);
+  tab-size: 4;
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
+  letter-spacing: 0;
+}
+.vs-highlight {
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--vs-text);
+  background: transparent;
+}
+.vs-input {
+  resize: none;
+  outline: none;
+  overflow: auto;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--vs-caret);
+  -webkit-text-fill-color: transparent;
+}
+.vs-input::selection {
+  background: var(--vs-selection);
+  -webkit-text-fill-color: transparent;
+}
+.vs-input:focus { outline: none; }
+
+.vs-tok-comment { color: var(--vs-tok-comment); font-style: italic; }
+.vs-tok-string { color: var(--vs-tok-string); }
+.vs-tok-keyword { color: var(--vs-tok-keyword); }
+.vs-tok-control { color: var(--vs-tok-control); }
+.vs-tok-number { color: var(--vs-tok-number); }
+.vs-tok-builtin { color: var(--vs-tok-builtin); }
+.vs-tok-module { color: var(--vs-tok-module); }
+.vs-tok-constant { color: var(--vs-tok-constant); }
+.vs-tok-function { color: var(--vs-tok-function); }
+
+.vs-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--vs-bg-alt);
+  border-top: 1px solid var(--vs-border);
+  flex-wrap: wrap;
+}
+.vs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  border: 1px solid #454545;
+  background: #313131;
+  color: #cccccc;
+  font-family: var(--vs-font);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+.vs-btn:hover:not(:disabled) { background: #3a3a3a; }
+.vs-btn:disabled { opacity: .45; cursor: not-allowed; }
+.vs-btn-primary {
+  background: var(--vs-accent);
+  border-color: var(--vs-accent);
+  color: var(--vs-accent-text);
+}
+.vs-btn-primary:hover:not(:disabled) { background: #1a8ad4; }
+.vs-modified {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(215, 186, 125, .18);
+  color: #d7ba7d;
+  font-size: 11px;
+  letter-spacing: .2px;
+}
+.vs-toolbar-note {
+  margin-left: auto;
+  color: var(--vs-muted);
+  font-size: 11px;
+}
+
+.vs-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 12px;
+  background: var(--vs-accent);
+  color: var(--vs-accent-text);
+  font-size: 11.5px;
+}
+.vs-status-left,
+.vs-status-right { display: inline-flex; gap: 14px; align-items: center; }
+.vs-editor.has-problems .vs-statusbar { background: #a1260d; }
+
+.vs-terminal {
+  border-top: 1px solid var(--vs-border);
+  background: #181818;
+}
+.vs-terminal-header {
+  padding: 6px 12px;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: .8px;
+  color: #cccccc;
+  background: var(--vs-bg-alt);
+  border-bottom: 1px solid var(--vs-border);
+}
+.vs-terminal-body {
+  max-height: 240px;
+  overflow: auto;
+  padding: 10px 12px;
+  font-family: var(--vs-font);
+  font-size: 12px;
+  line-height: 1.6;
+  color: #d4d4d4;
+  white-space: pre-wrap;
+}
+.vs-terminal-body .vs-out-error { color: var(--vs-error); }
+.vs-terminal-body .vs-out-muted { color: var(--vs-muted); }
+.vs-terminal-body .vs-out-ok { color: #89d185; }
+.vs-terminal-body img { display: block; max-width: 100%; margin-top: 10px; border-radius: 6px; }
+
+.vs-editor.is-busy .vs-statusbar { background: #b58900; }
+
+@media (max-width: 900px) {
+  .vs-editor-body { height: 260px; }
+  .vs-status-right { display: none; }
+}

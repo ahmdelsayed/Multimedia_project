@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.8.0
+
+- Panel C is now a Visual Studio Code style editor over the instructor excerpt: title bar, active file tab, breadcrumbs, line-number gutter, Python syntax highlighting, status bar, run/reset toolbar and an output terminal.
+- The code is editable. Edits are a copy in the browser; `sec4.py`, `sec5.py`, `sec6.py` stay byte-identical on disk and in the repository, and Reset restores the exact original excerpt.
+- Run executes what is written in the editor through a new sandboxed endpoint, `POST /api/sessions/{session}/execute`, and shows printed output, matplotlib/cv2 images and Python errors with line numbers.
+- The sandbox runs each submission in a separate process with a restricted builtin set, an import whitelist (cv2, numpy, math, statistics, random, matplotlib), no filesystem or network access, address-space and CPU limits, a wall-clock timeout, capped output and at most two concurrent runs.
+- The seven Session 04, eight Session 05 and four Session 06 operations and their outputs are unchanged; an unedited editor still runs the original operation path.
+- Tests: sandbox coverage for timeout, blocked imports, blocked file reads and internal-attribute access, plus the execute endpoint contract.
+
 ## 2026-12-09 — v0.7.0 — the site now serves only the course lab operations
 
 - Removed the five generated OpenCV workspace tools (Brightness, Contrast, Flip / Mirror, Gaussian Blur, Edge Detection) and their `POST /api/workspace/process` route, together with the generated-code playground built around them: `backend/services/code_executor.py`, the `code` form field on `POST /api/sessions/04/process`, the interactive parameter sliders, the "Experiment copy" and "Reset" controls and the "Modified" pill. Panel C of a lesson is now a read-only view of the exact instructor excerpt with Copy and Run, and Run always calls the hash-verified session adapter.

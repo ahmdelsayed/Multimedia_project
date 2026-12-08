@@ -1,6 +1,7 @@
 import { t, getLanguage } from "./localization.js";
 import { renderGenericSessionOutput, canRenderGeneric } from "./session_renderer.js";
 import { openLightbox } from "./lightbox.js";
+import { createCodeEditor } from "./code_editor.js";
 
 const fallbackLessons = [
   {
@@ -274,23 +275,12 @@ export function renderLessonDetail(lessonId) {
           </div>
         </div>
         <div class="workspace-panel-body">
-          <div class="code-editor-wrapper">
-            <textarea id="lesson-editable-code" class="code-textarea" spellcheck="false" readonly placeholder="# ${isAr ? "كود المحاضر يظهر هنا بعد اختيار العملية" : "The instructor code appears here once you select an operation"}"></textarea>
-          </div>
-
-          <div class="editor-run-footer">
-            <div class="editor-run-row">
-              <button type="button" id="lesson-run" class="btn-run-editor" disabled>
-                ${icon("play")}
-                <span id="lesson-run-label">${isAr ? "تشغيل / تحديث النتيجة" : "Run / Refresh Result"}</span>
-              </button>
-            </div>
-            <div class="editor-feedback-box">
-              <p id="lesson-status" class="muted-copy" role="status" aria-live="polite">
-                ${isAr ? "ارفع صورة واختار عملية ثم اضغط تشغيل." : "Upload an image, select an operation, then press Run."}
-              </p>
-              <div class="editor-error-alert" id="editor-error-alert" role="alert"></div>
-            </div>
+          <div id="vs-editor-mount" class="vs-editor-host"></div>
+          <div class="editor-feedback-box">
+            <p id="lesson-status" class="muted-copy" role="status" aria-live="polite">
+              ${isAr ? "ارفع صورة واختار عملية ثم اضغط تشغيل، أو عدّل الكود وشغّله كما هو." : "Upload an image and pick an operation, or edit the code and run what you wrote."}
+            </p>
+            <div class="editor-error-alert" id="editor-error-alert" role="alert"></div>
           </div>
         </div>
       </section>
@@ -341,7 +331,7 @@ export function bindLessonUploader(root, notify) {
   const canProcess = !!sessionNumber;
   const apiSession = canProcess ? String(Number(sessionNumber)).padStart(2, "0") : null;
   const imageSelect = root.querySelector("#lesson-selected-image");
-  const runButton = root.querySelector("#lesson-run");
+  let editor = null;
   const operationCards = root.querySelector("#lesson-operation-cards");
   const status = root.querySelector("#lesson-status");
   const output = root.querySelector("#lesson-processing-output");
@@ -364,7 +354,6 @@ export function bindLessonUploader(root, notify) {
   const procDims = root.querySelector("#processed-dims");
   const procChannels = root.querySelector("#processed-channels");
   const procStateText = root.querySelector("#processed-state-text");
-  const editableCode = root.querySelector("#lesson-editable-code");
   const btnCopyCode = root.querySelector("#btn-copy-code");
   const copyBtnText = root.querySelector("#copy-btn-text");
   const errorAlert = root.querySelector("#editor-error-alert");
@@ -397,7 +386,10 @@ export function bindLessonUploader(root, notify) {
   };
 
   const updateRunState = () => {
-    if (runButton) runButton.disabled = !state.operationsReady || !state.selected.length || !state.selectedOperationId || state.loading;
+    if (!editor) return;
+    const hasImage = state.selected.length > 0;
+    const canRun = state.operationsReady && hasImage && Boolean(state.selectedOperationId || editor.isDirty());
+    editor.setEnabled(canRun && !state.loading);
   };
 
   const selectedItem = () => state.selected.find((item) => item.id === state.selectedImageId) || state.selected[0] || null;
@@ -476,8 +468,7 @@ export function bindLessonUploader(root, notify) {
       if (codeElement) codeElement.textContent = "";
       if (sourceDetails) sourceDetails.hidden = true;
       if (sourceSummary) sourceSummary.textContent = getLanguage() === "ar" ? "عرض مقتطف المصدر الأصلي" : "Show exact source excerpt";
-      if (editableCode) editableCode.value = "";
-      if (editableCode) editableCode.readOnly = true;
+      if (editor) editor.setValue("", { makeOriginal: true });
       if (codeSource) codeSource.textContent = getLanguage() === "ar" ? "اختار عملية لعرض الكود" : "Choose an operation to view its source";
       if (codeExplanation) codeExplanation.textContent = getLanguage() === "ar" ? "سيظهر هنا المقتطف الفعلي من ملف المحاضر." : "The exact source excerpt will appear here.";
       if (explanationSteps) explanationSteps.replaceChildren();
@@ -505,9 +496,14 @@ export function bindLessonUploader(root, notify) {
       explanationSteps.innerHTML = steps.map((step) => `<li>${escapeHTML(step)}</li>`).join("");
     }
 
-    if (editableCode) {
-      editableCode.value = source;
-      editableCode.readOnly = true;
+    if (editor) {
+      editor.setValue(source, {
+        makeOriginal: true,
+        symbol: operation.id,
+        sessionLabel: `Session ${String(Number(sessionNumber)).padStart(2, "0")}`,
+      });
+      editor.hideTerminal();
+      editor.setProblemCount(0);
     }
     if (codeElement) codeElement.textContent = source;
     if (errorAlert) errorAlert.classList.remove("is-visible");
@@ -676,7 +672,7 @@ export function bindLessonUploader(root, notify) {
 
   // Copy button
   btnCopyCode?.addEventListener("click", async () => {
-    const text = editableCode?.value || "";
+    const text = editor ? editor.getValue() : "";
     try {
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable.");
       await navigator.clipboard.writeText(text);
@@ -726,7 +722,7 @@ export function bindLessonUploader(root, notify) {
       updateRunState();
     } catch (error) {
       state.operationsReady = false;
-      if (runButton) runButton.disabled = true;
+      if (editor) editor.setEnabled(false);
       status.textContent = getLanguage() === "ar"
         ? `تعذر تحميل العمليات: ${error.message}. تأكد من تشغيل FastAPI ومن سلامة ملف السكشن الأصلي.`
         : `Could not load operations: ${error.message}. Check FastAPI and the protected academic source file.`;
@@ -734,18 +730,78 @@ export function bindLessonUploader(root, notify) {
     }
   };
 
-  runButton?.addEventListener("click", async () => {
+  const renderEditedResult = (payload) => {
+    const lang = getLanguage();
+    const chunks = [];
+    const out = String(payload.stdout || "");
+    if (out.trim()) chunks.push(`<div class="vs-out-stdout">${escapeHTML(out)}</div>`);
+    if (payload.error) {
+      const line = payload.error.line ? ` · line ${payload.error.line}` : "";
+      chunks.push(`<div class="vs-out-error">${escapeHTML(`${payload.error.type}: ${payload.error.message}`)}${escapeHTML(line)}</div>`);
+    } else if (!out.trim() && !payload.image_base64) {
+      chunks.push(`<div class="vs-out-muted">${lang === "ar" ? "انتهى التنفيذ بدون ناتج مطبوع." : "The script finished with no printed output."}</div>`);
+    }
+    if (payload.image_base64) {
+      chunks.push(`<img src="data:image/png;base64,${payload.image_base64}" alt="Editor output">`);
+    }
+    const size = payload.image ? ` · ${payload.image.width}×${payload.image.height}×${payload.image.channels}` : "";
+    chunks.push(`<div class="vs-out-muted">${escapeHTML(`${Number(payload.duration_ms || 0)} ms${size}`)}</div>`);
+    if (editor) {
+      editor.showTerminal(lang === "ar" ? "المخرجات" : "Output");
+      editor.setTerminalHTML(chunks.join(""));
+      editor.setProblemCount(payload.error ? 1 : 0);
+    }
+    if (status) {
+      status.textContent = payload.error
+        ? (lang === "ar" ? `فشل تنفيذ الكود: ${payload.error.type}` : `Code run failed: ${payload.error.type}`)
+        : (lang === "ar" ? "تم تنفيذ الكود المكتوب في المحرر." : "Ran the code exactly as written in the editor.");
+    }
+    if (errorAlert) errorAlert.classList.remove("is-visible");
+  };
+
+  const runEditedCode = async (item) => {
+    const lang = getLanguage();
+    if (editor) {
+      editor.setBusy(true, lang === "ar" ? "جارٍ التنفيذ…" : "Running…");
+      editor.showTerminal(lang === "ar" ? "المخرجات" : "Output");
+      editor.setTerminalHTML(`<span class="vs-out-muted">${lang === "ar" ? "جارٍ تنفيذ الكود…" : "Running your code…"}</span>`);
+    }
+    if (status) status.textContent = lang === "ar" ? "جارٍ تنفيذ الكود في بيئة معزولة…" : "Running the editor code in the sandbox…";
+    try {
+      const form = new FormData();
+      form.append("code", editor.getValue());
+      form.append("file", item.file, item.file.name);
+      const response = await fetch(`/api/sessions/${apiSession}/execute`, { method: "POST", body: form });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.detail || `HTTP ${response.status}`);
+      if (root.isConnected) renderEditedResult(payload);
+    } catch (error) {
+      if (editor) {
+        editor.showTerminal("Output");
+        editor.setTerminalHTML(`<div class="vs-out-error">${escapeHTML(error.message)}</div>`);
+        editor.setProblemCount(1);
+      }
+      if (status) status.textContent = error.message;
+    } finally {
+      if (editor) editor.setBusy(false, lang === "ar" ? "تشغيل الكود" : "Run code");
+      if (root.isConnected) updateRunState();
+    }
+  };
+
+  const executeCurrent = async () => {
     const item = selectedItem();
     if (!item) {
       if (status) status.textContent = getLanguage() === "ar" ? "ارفع صورة واختارها أولًا." : "Upload and select an image first.";
       return;
     }
+    if (editor && editor.isDirty()) {
+      await runEditedCode(item);
+      return;
+    }
     if (!state.selectedOperationId) return;
     state.loading = true;
     updateRunState();
-    const runLabel = root.querySelector("#lesson-run-label");
-    const originalLabel = runLabel ? runLabel.textContent : (getLanguage() === "ar" ? "تشغيل / تحديث النتيجة" : "Run / Refresh Result");
-    if (runLabel) runLabel.textContent = getLanguage() === "ar" ? "جارٍ التنفيذ…" : "Processing…";
+    if (editor) editor.setBusy(true, getLanguage() === "ar" ? "جارٍ التنفيذ…" : "Processing…");
     if (status) status.textContent = getLanguage() === "ar" ? `جارٍ تنفيذ العملية على FastAPI المحلي — Session ${sessionNumber}…` : `Processing on local FastAPI — Session ${sessionNumber}…`;
     if (errorAlert) errorAlert.classList.remove("is-visible");
 
@@ -784,13 +840,28 @@ export function bindLessonUploader(root, notify) {
       if (root.isConnected) notify(getLanguage() === "ar" ? "تعذرت المعالجة. راجع رسالة الخطأ." : "Processing failed. See error.", true);
     } finally {
       if (root.isConnected) {
-        if (runLabel) runLabel.textContent = originalLabel;
+        if (editor) editor.setBusy(false, getLanguage() === "ar" ? "تشغيل الكود" : "Run code");
         updateRunState();
       } else {
         window.dispatchEvent(new Event("app:refresh-view"));
       }
     }
-  });
+  };
+
+  const editorHost = root.querySelector("#vs-editor-mount");
+  if (editorHost) {
+    editor = createCodeEditor({
+      mount: editorHost,
+      filename: `sec${Number(sessionNumber)}.py`,
+      workspace: "Multimedia Lab",
+      onRun: () => { executeCurrent(); },
+      onReset: () => {
+        if (status) status.textContent = getLanguage() === "ar" ? "تمت استعادة كود المحاضر الأصلي." : "Restored the instructor's original code.";
+        if (editor) { editor.hideTerminal(); editor.setProblemCount(0); }
+        updateRunState();
+      },
+    });
+  }
 
   draw();
   if (state.operationsReady && state.operations.length) {
@@ -800,11 +871,7 @@ export function bindLessonUploader(root, notify) {
     updateRunState();
   }
   renderOutput();
-  if (state.loading && runButton) {
-    runButton.disabled = true;
-    const runLabel = root.querySelector("#lesson-run-label");
-    if (runLabel) runLabel.textContent = getLanguage() === "ar" ? "جارٍ التنفيذ…" : "Processing…";
-  }
+  if (state.loading && editor) editor.setBusy(true, getLanguage() === "ar" ? "جارٍ التنفيذ…" : "Running…");
   loadOperations();
 
   return () => { if (animationTimer) window.clearInterval(animationTimer); };

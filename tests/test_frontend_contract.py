@@ -30,9 +30,9 @@ def test_lesson_ui_renders_real_source_excerpt_and_run_control():
     assert 'operation.source_code' in source
     assert 'class="operation-source-details"' in source
     assert "codeElement.textContent = source" in source
-    assert 'id="lesson-editable-code" class="code-textarea" spellcheck="false" readonly' in source
-    assert "editableCode.readOnly = true;" in source
-    assert 'id="lesson-run"' in source
+    assert 'id="vs-editor-mount"' in source
+    assert 'import { createCodeEditor } from "./code_editor.js";' in source
+    assert "editor.setValue(source" in source
     assert "new FormData()" in source
 
 
@@ -51,11 +51,13 @@ def test_lesson_page_has_no_experiment_editor_or_parameter_playground():
         "modifiedOperationCode",
         "workspaceToolBadge",
         "workspaceTools",
-        'form.append("code"',
     ):
         assert removed not in lessons
         assert removed not in localization
         assert removed not in styles
+    # The editable editor is the only thing that posts code, and it uses the sandbox route.
+    assert 'form.append("code", editor.getValue());' in lessons
+    assert "/api/sessions/${apiSession}/execute" in lessons
 
 
 def test_operations_render_bilingual_explanation_steps():
