@@ -160,7 +160,7 @@ export function renderLessonDetail(lessonId) {
       <section class="workspace-panel panel-images" aria-labelledby="panel-images-heading">
         <div class="workspace-panel-header">
           <h3 id="panel-images-heading">${icon("image")} ${isAr ? "مساحة الصور" : "Image Workspace"}</h3>
-          <span class="workspace-panel-badge">${isAr ? "الخطوة 1 · الصورة" : "STEP 1 · IMAGE"}</span>
+          <span class="workspace-panel-badge">${isAr ? "الخطوة 1" : "STEP 1"}</span>
         </div>
         <div class="workspace-panel-body">
           <!-- Compact upload drop zone -->
@@ -229,7 +229,7 @@ export function renderLessonDetail(lessonId) {
       <section class="workspace-panel panel-operations" id="lesson-processing" data-session-number="${sessionNumber}" aria-labelledby="panel-ops-heading">
         <div class="workspace-panel-header">
           <h3 id="panel-ops-heading">${icon("code")} ${isAr ? "العملية والمعاملات" : "Operations & Parameters"}</h3>
-          <span class="workspace-panel-badge">${isAr ? "الخطوة 2 · العملية" : "STEP 2 · OPERATION"}</span>
+          <span class="workspace-panel-badge">${isAr ? "الخطوة 2" : "STEP 2"}</span>
         </div>
         <div class="workspace-panel-body">
           <div class="operation-select-group">
@@ -273,7 +273,7 @@ export function renderLessonDetail(lessonId) {
             <span class="editor-lang-tag">Python 3.12 · OpenCV</span>
           </div>
           <div class="editor-buttons">
-            <span class="workspace-panel-badge">${isAr ? "الخطوة 3 · الكود" : "STEP 3 · CODE"}</span>
+            <span class="workspace-panel-badge">${isAr ? "الخطوة 3" : "STEP 3"}</span>
             <button type="button" class="editor-tool-btn" id="btn-copy-code" title="${isAr ? "نسخ الكود" : "Copy code"}">
               ${icon("copy")} <span id="copy-btn-text">${isAr ? "نسخ" : "Copy"}</span>
             </button>

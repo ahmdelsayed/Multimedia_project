@@ -1196,3 +1196,6 @@ html[dir="rtl"] .editor-error-alert {
 /* The sidebar ends with the lesson list and the page ends with the content:
    the runtime pill, the profile card and the footer line were removed. */
 .main-shell { padding-bottom: 30px; }
+
+.multimedia-workspace .workspace-panel-header h3 svg { width: 20px; height: 20px; flex: 0 0 auto; }
+.multimedia-workspace .workspace-panel-header h3 { white-space: nowrap; }
