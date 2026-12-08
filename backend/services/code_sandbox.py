@@ -68,7 +68,7 @@ FORBIDDEN_NAMES = {
     "pathlib",
 }
 
-ALLOWED_DUNDER_NAMES = {"__name__"}
+ALLOWED_DUNDER_NAMES = {"__name__", "__getitem__"}
 
 
 class CodeRejected(ValueError):

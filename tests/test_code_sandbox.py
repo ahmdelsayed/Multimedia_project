@@ -51,6 +51,21 @@ def test_editor_runs_instructor_style_grayscale_code(image_bytes: bytes):
     assert result["image_base64"]
 
 
+def test_editor_runs_the_session07_vectorize_idiom(image_bytes: bytes):
+    code = (
+        "import cv2\n"
+        "import numpy as np\n"
+        "image = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)\n"
+        "bins_2 = np.linspace(0, image.max(), 2**2)\n"
+        "digitized = np.digitize(image, bins_2)\n"
+        "quantized = np.vectorize(bins_2.tolist().__getitem__)(digitized - 1).astype(int)\n"
+        "print('levels', sorted(set(quantized.flatten().tolist())))\n"
+    )
+    result = run_student_code(code, image_bytes, "test_sample.png")
+    assert result["ok"] is True, result["error"]
+    assert "levels" in result["stdout"]
+
+
 def test_editor_prints_matplotlib_figure(image_bytes: bytes):
     code = "import matplotlib.pyplot as plt\nplt.plot([1, 2, 3], [2, 4, 9])\nplt.show()\n"
     result = run_student_code(code, image_bytes, "test_sample.png")
