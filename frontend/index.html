@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="Multimedia Lab — an interactive multimedia learning and programming platform.">
+  <title>Multimedia Lab</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23111827'/%3E%3Cpath d='M13 16h14v14H13zm24 0h14v14H37zM13 40h14v14H13z' fill='%23F4B942'/%3E%3Cpath d='M37 40h14v14H37z' fill='%23EA6A85'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/css/variables.css">
+  <link rel="stylesheet" href="assets/css/global.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/responsive.css">
+  <script>
+    (() => {
+      const bootError = (message) => {
+        if (document.documentElement.dataset.appReady === "true") return;
+        const target = document.getElementById("app-view");
+        if (!target) return;
+        target.innerHTML = `<section class="app-boot-panel app-boot-error" role="alert"><span class="app-boot-mark">!</span><h1>Multimedia Lab</h1><p>The application scripts did not finish loading.</p><p dir="rtl">ملفات تشغيل الواجهة لم تُحمّل بشكل صحيح.</p><code></code><p class="app-boot-help">Start the application with start_linux.sh or start_windows.bat and open the exact localhost address printed in the terminal. Do not open index.html directly.</p><p class="app-boot-help" dir="rtl">شغّل التطبيق من ملف التشغيل وافتح العنوان الذي يظهر في نافذة الأوامر، ولا تفتح index.html مباشرة.</p></section>`;
+        target.querySelector("code").textContent = String(message || "Unknown startup error").slice(0, 240);
+      };
+      window.addEventListener("error", (event) => {
+        if (event.message) bootError(event.message);
+        else if (event.target && (event.target.src || event.target.href)) bootError(`Failed to load: ${event.target.src || event.target.href}`);
+      }, true);
+      window.addEventListener("unhandledrejection", (event) => bootError(event.reason?.message || event.reason));
+      window.setTimeout(() => {
+        if (document.documentElement.dataset.appReady !== "true") bootError("Startup timed out. Check the terminal and browser console.");
+      }, 12000);
+    })();
+  </script>
+  <script type="module" src="assets/js/main.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#app-view">Skip to content</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <a class="brand" href="#/home" aria-label="Multimedia Lab home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <rect x="3" y="3" width="15" height="15" rx="3" fill="currentColor"/>
+            <rect x="22" y="3" width="15" height="15" rx="3" fill="currentColor" opacity=".55"/>
+            <rect x="3" y="22" width="15" height="15" rx="3" fill="currentColor" opacity=".55"/>
+            <path d="M22 22h15v15H22z" fill="#EA6A85"/>
+            <path d="M26 26h7v7h-7z" fill="#111827"/>
+          </svg>
+        </span>
+        <span class="brand-copy"><strong>Multimedia<span>Lab</span></strong><small>LEARN · EXPERIMENT · CREATE</small></span>
+      </a>
+
+      <div class="sidebar-divider"></div>
+      <p class="nav-label" data-i18n="navigation">Workspace</p>
+      <nav class="primary-nav">
+        <a class="nav-link" href="#/home" data-route="home"><span class="nav-icon" data-icon="home"></span><span data-i18n="navHome">Overview</span></a>
+        <div class="lesson-nav-group">
+          <div class="lesson-nav-heading">
+            <a class="nav-link" href="#/lessons" data-route="lessons"><span class="nav-icon" data-icon="book"></span><span data-i18n="navLessons">Practical lessons</span><span class="nav-count" id="lesson-nav-count">03</span></a>
+            <button class="lesson-nav-toggle" id="lesson-nav-toggle" type="button" aria-label="Show lessons" aria-expanded="false" aria-controls="lesson-subnav" title="Show lessons"><span data-icon="chevron"></span></button>
+          </div>
+          <div class="lesson-subnav" id="lesson-subnav" hidden>
+            <a class="lesson-subnav-link" href="#/lesson/session-04" data-route="lesson" data-lesson-id="session-04"><span class="lesson-subnav-code">L1</span><span data-i18n="navSession04">Session 04</span></a>
+            <a class="lesson-subnav-link" href="#/lesson/session-05" data-route="lesson" data-lesson-id="session-05"><span class="lesson-subnav-code">L2</span><span data-i18n="navSession05">Session 05</span></a>
+            <a class="lesson-subnav-link" href="#/lesson/session-06" data-route="lesson" data-lesson-id="session-06"><span class="lesson-subnav-code">L3</span><span data-i18n="navSession06">Session 06</span></a>
+          </div>
+        </div>
+        <span class="nav-link nav-link-disabled" aria-disabled="true" title="Compiler Online is paused until the platform integration is complete"><span class="nav-icon" data-icon="terminal"></span><span data-i18n="navCompiler">Compiler online</span><span class="nav-soon" data-i18n="paused">Paused</span></span>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-status" id="runtime-indicator"><span class="status-dot status-dot-warn"></span><span id="runtime-indicator-label" data-i18n="localPreview">Local frontend preview</span></div>
+        <div class="profile-mini">
+          <div class="profile-avatar">ML</div>
+          <div class="profile-copy"><strong>Multimedia Lab</strong><span data-i18n="workspaceCaption">Learn & practice</span></div>
+          <span class="profile-more" aria-hidden="true">···</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="topbar-leading">
+          <button class="icon-button mobile-menu-button" id="mobile-menu-button" type="button" aria-label="Open navigation" aria-expanded="false">
+            <span data-icon="menu"></span>
+          </button>
+          <div class="breadcrumbs" id="breadcrumbs"><span data-i18n="navHome">Overview</span></div>
+        </div>
+        <div class="topbar-actions">
+          <div class="api-indicator" id="api-indicator" title="Checking local API connection" aria-live="polite"><span class="status-dot status-dot-warn"></span><span id="api-indicator-label" data-i18n="apiPending">Checking API…</span></div>
+          <span class="topbar-separator"></span>
+          <button class="language-button" id="language-toggle" type="button" aria-label="Switch language">عربي <span class="language-globe" data-icon="globe"></span></button>
+        </div>
+      </header>
+
+      <main class="content-area" id="app-view" tabindex="-1" aria-live="polite">
+        <section class="app-boot-panel" id="app-boot-status" role="status">
+          <span class="app-boot-mark">ML</span>
+          <h1>Multimedia Lab</h1>
+          <p>Loading the local learning workspace…</p>
+          <p lang="ar" dir="rtl">جارٍ تحميل مساحة التعلم المحلية…</p>
+        </section>
+      </main>
+      <footer class="app-footer"><span>© 2026 Multimedia Lab</span><span data-i18n="footerSupervisor">Supervised by Eng. Mohamed Ali Abdel Karim</span></footer>
+    </div>
+  </div>
+  <div class="mobile-scrim" id="mobile-scrim"></div>
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

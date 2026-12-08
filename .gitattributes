@@ -1,0 +1,5 @@
+# Preserve protected academic reference files byte-for-byte across Git platforms.
+/sec4.py -text
+/sec5.py -text
+/sec6.py -text
+/app.py -text

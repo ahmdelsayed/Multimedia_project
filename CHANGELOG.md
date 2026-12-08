@@ -1,0 +1,105 @@
+# Changelog
+
+## 2026-11-17 — v0.6.0 — connected Compare, language-state fixes, and reliable local startup
+
+- Connected Compare end-to-end: up to five local images and four independently configured panels, each with its own session, image, operation list, Run request, output, metadata, loading/error state and source excerpt.
+- Verified that panels can run different academic sessions independently; panel drag-and-drop reorders the full state object, so the image, operation and prior result remain attached to the same panel.
+- Fixed language-rerender state retention for lesson images/results, Compare panel state/results, and an Admin-selected `.py` source file. State is retained only while the current page remains open; it is not persisted across reloads.
+- Added a unified local launcher used by Linux and Windows start scripts. It selects a free port if 8000 is occupied, prints the exact URL to open, and avoids Uvicorn auto-reload duplicates. The topbar now shows the backend version to distinguish an older server still running on another port.
+- Removed stale Compare-preview copy and aligned README, Updates, Development Status, Integration Map, Missing Features Audit, Architecture and Frontend Foundation with the actual implementation.
+- Added/updated startup and browser-contract regression checks; invalid explicitly configured Admin tokens shorter than 24 characters now stop startup with a clear correction. Compiler Online remains paused because a secure OS-level local sandbox is not implemented.
+- Verified with 53 pytest tests and a Chromium/Playwright browser harness: Sessions 04–06 upload/select/source excerpt/Run/result, language-state retention, four Compare panels, independent processing, drag reorder, Admin selected-file retention, and zero browser console/page/request errors. The live launcher selected port 8001 when 8000 was deliberately occupied; root, health, and all three operation-list endpoints returned HTTP 200, and a real multipart image-processing request for each active session returned a valid PNG.
+- Source-fidelity follow-up: the lesson editor now shows the exact source excerpt by default for Sessions 04–06, with bilingual step explanations. Session 04 parameter changes create a separate constrained experiment copy; reset restores the original excerpt. The protected source files remain unchanged.
+- Follow-up verification: 105 pytest tests pass. A live browser run confirmed exact editor/source equality, parameter-driven Session 04 threshold execution, real Session 05 histogram and Session 06 CMY outputs, and Arabic state retention. Compiler Online remains paused because Docker is unavailable and no OS-isolated runtime can be verified.
+- Verification limits: clean-machine Windows setup and owner-side verification on the user's own device remain outstanding.
+
+## 2026-11-17 — v0.5.2 — lesson interaction bug fixes and interface corrections
+
+- Fixed the lesson operation-list and processing URLs to preserve `/04`, `/05`, and `/06`; browser requests now target the exact FastAPI routes.
+- Kept uploaded `File` objects, image previews, selected operations, source excerpts, and the last successful result in session-keyed workspace state during the Arabic/English view rerender.
+- Ensured operation selection displays the exact source excerpt and enables the Run button only when a supported operation and selected image are available.
+- Confirmed live HTTP processing on generated image input for the first available operation in each of Sessions 04, 05, and 06; all three routes returned real image/plot payloads.
+- Corrected homepage wording so it describes reviewing the processed result rather than implying that the student experiment editor is already available.
+- Kept the approved Chromatic Science palette and overall layout. The course is shown as `Multimedia`; the Project Owner field is absent; the Team page lists the four names without job assignments; Compiler Online is paused; Compare remains a preview.
+- Added frontend contract regression tests for route padding, workspace state preservation, source-code display, Team / course copy, paused Compiler, and Updates release metadata.
+- Updated status, missing-feature audit, integration map, Updates page, and version metadata.
+- Validation: 43 pytest tests pass; live FastAPI smoke tests passed for health, operation metadata and one image-processing request per active session; Python compilation, JavaScript syntax, and Linux shell syntax pass. Browser visual click-through and Windows OS execution remain unverified.
+
+## 2026-11-17 — v0.5.1 — operation routing, language-state preservation, and Session 06 integration
+
+- Fixed the frontend session URL builder to preserve the two-digit route segments `/04`, `/05`, and `/06`; the old integer conversion caused operation-list requests to return 404.
+- Connected Session 06 through `session06_adapter.py` and the `/api/sessions/06/operations` and `/api/sessions/06/process` endpoints. Added CMY conversion, CMYK ink separations, RGB reconstruction, and the single-pixel task using the original `rgb_to_cmyk` function from the hash-verified `sec6.py`.
+- Added exact source excerpts and line spans for all operations in Sessions 04–06. Added concise bilingual explanations and Arabic operation labels while keeping Python source unchanged and left-to-right.
+- Moved lesson workspace state into a session-keyed in-memory map so selected image files, object URLs, operation choice, and the last successful output survive language-triggered view rerendering. This state does not persist across browser reloads.
+- Improved image file-type validation to accept supported extensions when browsers provide an empty MIME type; browser decode and server image validation remain required.
+- Disabled Compiler Online navigation and execution presentation until a real local OS-isolated sandbox is ready. Compare remains labelled as a preview.
+- Updated About and Team views: the course name is displayed as `Multimedia`, the Project Owner label is absent, team names are listed without role assignments, and the reserved Session 07 tile no longer names an assigned member. Removed the previous “Explore” wording from the UI.
+- Preserved the approved Chromatic Science design tokens and layout direction; no full redesign was made.
+- Updated README, development status, integration map, architecture, source-integrity record, feature audit, Updates page, and version metadata.
+- Validation at release preparation: 38 automated tests pass; JavaScript syntax and Python compilation pass; Session 04/05/06 API routes and real image outputs are exercised in tests. Full target-browser verification and Windows OS execution remain outstanding.
+
+## 2026-11-17 — v0.5.0 — Session 05 histogram integration
+
+- Added `backend/services/session05_adapter.py` for the eight histogram operations actually present in `sec5.py`, without importing or modifying the top-level source file.
+- Preserved the explicit 256-bucket manual histogram and its nested row/pixel loops exactly in the adapter.
+- Added `/api/sessions/05/operations` and `/api/sessions/05/process`; the routes check the protected Session 05 SHA-256 before exposing/processing operations.
+- Connected the existing lesson upload workspace to Session 05; the browser loads operations from FastAPI and displays the original image, a real histogram PNG, and numeric summaries.
+- Added API tests for all eight operations, PNG decodability, manual-vs-OpenCV histogram equality, BGR channel counts, masks, 16-bin totals, odd-height top-half masks, invalid input, source-hash rejection, and original-script count cross-check.
+- Updated the integration map, 23-feature audit, status report, architecture, README, troubleshooting guide, project specification, in-app Updates page, and version metadata.
+- Validation: 28 tests pass; the original `sec5.py` executed in an isolated temporary test directory with a test image and its printed histogram totals matched the adapter. Browser visual click-through remains unverified because Chromium navigation to localhost is blocked in this environment.
+
+## 2026-11-16 — v0.4.1 — source-baseline enforcement and accurate image metadata
+
+- Locked the three owner-confirmed academic source SHA-256 values into the runtime seed check. Built-in sessions are published as verified only when their files match those exact hashes; a modified protected source is hidden and marked unverified.
+- Added a safe one-time migration for untouched protected catalogue rows created by v0.3.x, only when the source still matches the approved hash.
+- Improved Session 04 metadata so the uploaded source representation is reported accurately for grayscale, BGR, and BGRA files. Adapter-normalized BGR metadata is reported separately.
+- Added tests for grayscale and BGRA metadata, verified built-in seeding, legacy row migration, and rejection/hiding of a modified protected source.
+- Validation: 18 backend tests pass; all seven Session 04 operations returned decodable PNGs from the attached image through FastAPI. The served root page and lesson JS module return HTTP 200. JavaScript syntax, Python compilation, shell syntax, and Compose YAML checks pass. Browser automation remains unverified because the environment blocks Chromium navigation to localhost.
+
+## 2026-11-16 — v0.4.0 — audit, local setup, and Admin verification gate
+
+- Audited the actual v0.3.1 project tree, academic sources, frontend modules, backend routes, tests, and CSS tokens.
+- Added a detailed 23-feature status audit and a source-to-adapter/API integration map for Sessions 04–06.
+- Documented that `sec4.py` and `sec5.py` contain no callable functions; their operations are module-level statements. Documented the sole `sec6.py` function `rgb_to_cmyk`.
+- Added architecture, project specification, AI coding instructions, and future-addons documentation.
+- Added Linux and Windows setup/start scripts and included Matplotlib because the supplied academic sources import it.
+- Added an optional locked-down Compiler worker image/Compose scaffold. It is not wired to the app and Compiler execution remains disabled.
+- Required Admin source verification to be saved before a draft can be published; the backend enforces this even if a client bypasses the UI.
+- Updated the lesson navigation count to follow the current API lesson catalogue.
+- Kept all protected academic source files byte-identical to the supplied project ZIP baseline.
+- Validation: 11 backend tests pass; JS syntax and Python compile checks pass; all seven Session 04 operations returned decodable outputs when exercised via FastAPI with the attached image. Browser automation was blocked by the environment's Chromium local-navigation policy and is not claimed as verified.
+
+## 2026-11-16 — v0.3.1 — Updates centre and clearer connection status
+
+- Added a visible Updates page to the sidebar with a bilingual release history and a working-versus-pending summary.
+- Added route and breadcrumb handling for the Updates page.
+- Corrected stale lesson-upload copy: local browser preview is distinguished from the FastAPI processing request, which sends the selected image only when the student runs a supported operation.
+- Clarified that Session 04 image processing is connected while Session 05 and Session 06 still need their own verified adapters.
+- Kept Compiler Online explicitly pending until the isolated Python sandbox exists.
+
+## 2026-11-16 — v0.3.0 — Session 04 processing integration
+
+- Added a FastAPI image-processing endpoint for the seven operations explicitly present in `sec4.py`.
+- Added a separate Session 04 adapter; protected instructor source files remain unchanged and are not imported or executed.
+- Added selectable uploaded image + operation controls and an original/output preview with shape/channel metadata.
+- Improved the Admin upload workflow by opening and scrolling to the newly created source-analysis draft.
+- Documented that static-only hosting is preview-only; full upload/processing requires FastAPI.
+- Added backend tests for supported operations and real image processing.
+
+## 2026-11-16 — v0.2.0 — Admin lesson management and static source inspection
+
+- Added a FastAPI backend with health and public lesson-catalogue endpoints.
+- Added token-protected Admin API routes for lesson listing, metadata editing, publishing, hiding, restoring, and archiving.
+- Added `.py` upload with generated storage filenames, SHA-256 recording, syntax validation, and Python AST static analysis; uploaded code is never executed.
+- Added the bilingual Admin page with local token entry, upload/drop area, detected-source report, lesson metadata editing, and publish/hide/archive/restore controls.
+- Seeded Session 04–06 source records as protected and flagged provenance as unverified pending owner review.
+- Archive operations remove a lesson from the active catalogue while preserving the original source file.
+
+## 2026-11-16 — v0.1.0 — Frontend foundation (Chromatic Science)
+
+- Added the standalone HTML5, CSS3, and Vanilla JavaScript frontend under `frontend/`.
+- Applied the approved Chromatic Science palette.
+- Added responsive navigation and Overview, Practical Lessons, lesson workspace, Compare Workspace, Compiler placeholder, and About views.
+- Added English / Arabic switching and RTL support.
+- Added local-only image previews and comparison panel layout interactions.
+- Preserved the legacy Streamlit prototype and all academic session files.

@@ -1,0 +1,22 @@
+# Optional security-scaffold image only. It is not started by the normal app,
+# is not connected to FastAPI, and does not provide a compiler API.
+services:
+  compiler-worker-scaffold:
+    build:
+      context: ./compiler_worker
+      dockerfile: Dockerfile
+    image: multimedia-lab-compiler-worker:scaffold
+    profiles: ["compiler-scaffold"]
+    user: "65532:65532"
+    read_only: true
+    network_mode: "none"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 256m
+    cpus: 0.50
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+      - /workspace:rw,nosuid,nodev,size=32m
