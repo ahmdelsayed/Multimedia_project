@@ -160,7 +160,7 @@ export function renderLessonDetail(lessonId) {
       <section class="workspace-panel panel-images" aria-labelledby="panel-images-heading">
         <div class="workspace-panel-header">
           <h3 id="panel-images-heading">${icon("image")} ${isAr ? "مساحة الصور" : "Image Workspace"}</h3>
-          <span class="workspace-panel-badge">${isAr ? "اللوحة أ" : "PANEL A"}</span>
+          <span class="workspace-panel-badge">${isAr ? "الخطوة 1 · الصورة" : "STEP 1 · IMAGE"}</span>
         </div>
         <div class="workspace-panel-body">
           <!-- Compact upload drop zone -->
@@ -229,7 +229,7 @@ export function renderLessonDetail(lessonId) {
       <section class="workspace-panel panel-operations" id="lesson-processing" data-session-number="${sessionNumber}" aria-labelledby="panel-ops-heading">
         <div class="workspace-panel-header">
           <h3 id="panel-ops-heading">${icon("code")} ${isAr ? "العملية والمعاملات" : "Operations & Parameters"}</h3>
-          <span class="workspace-panel-badge">${isAr ? "اللوحة ب" : "PANEL B"}</span>
+          <span class="workspace-panel-badge">${isAr ? "الخطوة 2 · العملية" : "STEP 2 · OPERATION"}</span>
         </div>
         <div class="workspace-panel-body">
           <div class="operation-select-group">
@@ -273,6 +273,7 @@ export function renderLessonDetail(lessonId) {
             <span class="editor-lang-tag">Python 3.12 · OpenCV</span>
           </div>
           <div class="editor-buttons">
+            <span class="workspace-panel-badge">${isAr ? "الخطوة 3 · الكود" : "STEP 3 · CODE"}</span>
             <button type="button" class="editor-tool-btn" id="btn-copy-code" title="${isAr ? "نسخ الكود" : "Copy code"}">
               ${icon("copy")} <span id="copy-btn-text">${isAr ? "نسخ" : "Copy"}</span>
             </button>
@@ -297,10 +298,19 @@ export function renderLessonDetail(lessonId) {
       </div>
     </div>`;
 
-  return `<div class="page-heading">
-    <div><span class="eyebrow">${t("lessonDetail")} · ${escapeHTML(lesson.learningLabel || `L${lesson.number}`)}</span><h1>${title}</h1><p>Session ${sessionNumber} · ${escapeHTML(lesson.file || "")}</p></div>
+  return `<header class="lesson-hero">
+    <div class="lesson-hero-copy">
+      <span class="eyebrow">${t("lessonDetail")} · ${escapeHTML(lesson.learningLabel || `L${lesson.number}`)}</span>
+      <h1>${title}</h1>
+      <p class="lesson-hero-sub">${isAr ? "الجلسة" : "Session"} ${sessionNumber} · <code>${escapeHTML(lesson.file || "")}</code></p>
+      <div class="lesson-hero-chips">
+        <span class="hero-chip hero-chip-accent">${t("sourceFileFound")}</span>
+        <span class="hero-chip">Python 3.12 · OpenCV</span>
+        <span class="hero-chip">${isAr ? "ثلاث خطوات: صورة، عملية، كود" : "Three steps: image, operation, code"}</span>
+      </div>
+    </div>
     <div class="page-actions"><a class="button button-secondary" href="#/lessons">${icon("arrow")} ${t("backToLessons")}</a></div>
-  </div>
+  </header>
   <div class="notice" style="margin-bottom:16px">${icon("info")}<div>${t("sourceNote")}</div></div>
   ${threePanelWorkspace}`;
 }

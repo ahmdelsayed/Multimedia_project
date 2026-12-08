@@ -1123,3 +1123,76 @@ html[dir="rtl"] .editor-error-alert {
   .vs-editor-body { height: 260px; }
   .vs-status-right { display: none; }
 }
+
+/* ==========================================================================
+   Lesson workspace v2 — sequenced layout
+   Step 1 image, step 2 operation, step 3 code. The editor takes the full
+   width of the stage instead of sitting in a narrow strip, and the session
+   opens on a single header band. Colours, type and radii stay on the tokens.
+   ========================================================================== */
+.lesson-hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 26px;
+  margin-bottom: 18px;
+  padding: 30px 32px 28px;
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(120% 150% at 0% 0%, var(--accent-soft), transparent 58%),
+    radial-gradient(90% 120% at 100% 0%, var(--accent-2-soft), transparent 55%),
+    var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+.lesson-hero::before {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  content: "";
+  background: linear-gradient(180deg, var(--accent), var(--accent-2));
+}
+.lesson-hero-copy { min-width: 0; }
+.lesson-hero h1 { margin: 10px 0; font-size: clamp(27px, 3.6vw, 42px); line-height: 1.06; letter-spacing: -1.4px; }
+.lesson-hero-sub { margin: 0; color: var(--text-soft); font-size: 13px; }
+.lesson-hero-sub code { padding: 2px 7px; border-radius: 6px; background: var(--code-bg); color: var(--code-text); font-size: 12px; }
+.lesson-hero-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.hero-chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border: 1px solid var(--border-soft); border-radius: 999px; background: var(--surface-raised); color: var(--text-soft); font-size: 10px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; }
+.hero-chip-accent { border-color: rgba(244, 185, 66, .34); background: var(--accent-soft); color: var(--accent); }
+.hero-chip-accent::before { width: 6px; height: 6px; border-radius: 50%; background: currentColor; content: ""; }
+
+.multimedia-workspace { grid-template-columns: minmax(0, 1.18fr) minmax(0, .82fr); gap: 20px; margin-top: 0; }
+.multimedia-workspace .panel-images { grid-column: 1; grid-row: 1; }
+.multimedia-workspace .panel-operations { grid-column: 2; grid-row: 1; }
+.multimedia-workspace .panel-code { grid-column: 1 / -1; grid-row: 2; }
+.multimedia-workspace .workspace-panel { border-radius: var(--radius-lg); box-shadow: var(--shadow-soft); }
+.multimedia-workspace .workspace-panel-header { padding: 15px 18px; }
+.multimedia-workspace .workspace-panel-badge { padding: 4px 10px; border: 1px solid rgba(244, 185, 66, .3); border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 9px; letter-spacing: .9px; }
+.panel-code .editor-buttons { align-items: center; gap: 8px; }
+.panel-code .workspace-panel-body { padding: 16px 18px 18px; }
+.panel-code .vs-editor-body { min-height: 430px; }
+
+@media (max-width: 1100px) {
+  .multimedia-workspace { grid-template-columns: 1fr; }
+  .multimedia-workspace .panel-images,
+  .multimedia-workspace .panel-operations,
+  .multimedia-workspace .panel-code { grid-column: 1; grid-row: auto; }
+}
+@media (max-width: 780px) {
+  .lesson-hero { flex-direction: column; align-items: stretch; gap: 16px; padding: 22px 20px; border-radius: var(--radius-lg); }
+  .lesson-hero h1 { font-size: 26px; letter-spacing: -.6px; }
+  .lesson-hero-chips { gap: 6px; }
+  .hero-chip { padding: 5px 9px; font-size: 9px; }
+  .panel-code .vs-editor-body { min-height: 320px; }
+}
+
+.multimedia-workspace .workspace-panel-header h3 { font-size: 13px; line-height: 1.3; }
+.multimedia-workspace .workspace-panel-badge { flex: 0 0 auto; white-space: nowrap; }
+
+/* The sidebar ends with the lesson list and the page ends with the content:
+   the runtime pill, the profile card and the footer line were removed. */
+.main-shell { padding-bottom: 30px; }
