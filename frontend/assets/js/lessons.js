@@ -14,10 +14,6 @@ const fallbackLessons = [
   {
     id: "session-06", number: "06", learningLabel: "L3", file: "sec6.py", titleKey: "session06", descKey: "session06Desc",
     sourcePresent: true, sourceHeader: "Session: 06 - Color Models: CMY & CMYK with Python & OpenCV"
-  },
-  {
-    id: "session-07", number: "07", learningLabel: "L4", file: null, titleKey: "session07", descKey: "session07Desc",
-    sourcePresent: false, reserved: true
   }
 ];
 
@@ -30,11 +26,10 @@ export async function refreshLessons() {
   const mapped = remote.map((item) => ({
     id: item.id, number: String(item.session_number ?? "?" ).padStart(2, "0"),
     file: item.source_filename, title: item.title, description: item.description || "",
-    titleKey: null, descKey: null, sourcePresent: true, reserved: false, status: item.status,
+    titleKey: null, descKey: null, sourcePresent: true, status: item.status,
     learningLabel: item.learning_label
   }));
-  const reserved = fallbackLessons.filter((lesson) => lesson.reserved && !remote.some((item) => Number(item.session_number) === Number(lesson.number)));
-  lessons = [...mapped, ...reserved];
+  lessons = [...mapped];
   return lessons;
 }
 
@@ -85,13 +80,6 @@ function operationIcon(operation) {
 function lessonCard(lesson, compact = false) {
   const title = lessonTitle(lesson);
   const description = lessonDescription(lesson);
-  if (lesson.reserved) {
-    return `<article class="lesson-card reserved-card">
-      <div class="lesson-card-top"><span class="lesson-number">L4</span><span class="lesson-state">${t("reserved")}</span></div>
-      <h3>${title}</h3><p>${description}</p>
-      <div class="lesson-card-bottom"><span class="lesson-meta">Session 07</span><span class="lesson-meta">${t("sourcePending")}</span></div>
-    </article>`;
-  }
   return `<a class="lesson-card" href="#/lesson/${encodeURIComponent(lesson.id)}" aria-label="${t("openLesson")}: ${title}">
     <div class="lesson-card-top"><span class="lesson-number">${escapeHTML(lesson.learningLabel || `L${lesson.number}`)}</span><span class="lesson-state"><i class="status-dot status-dot-warn"></i>${t("sourceFileFound")}</span></div>
     <h3>${title}</h3><p>${description}</p>
@@ -134,8 +122,7 @@ export function renderHome() {
 export function renderLessons() {
   return `<div class="page-heading"><div><span class="eyebrow">${t("lessonsEyebrow")}</span><h1>${t("lessonsHeading")}</h1><p>${t("lessonsIntro")}</p></div></div>
     <div class="notice" style="margin-bottom:18px">${icon("info")}<div>${t("sourceNote")}</div></div>
-    <div class="lesson-grid lesson-library-grid">${lessons.map((lesson) => lessonCard(lesson)).join("")}</div>
-    <div class="tag-row"><span class="soft-tag">Session 08 · ${t("future")}</span><span class="soft-tag">Session 09 · ${t("future")}</span><span class="soft-tag">Session 10 · ${t("future")}</span><span class="soft-tag">Session 11 · ${t("future")}</span></div>`;
+    <div class="lesson-grid lesson-library-grid">${lessons.map((lesson) => lessonCard(lesson)).join("")}</div>`;
 }
 
 export function renderLessonDetail(lessonId) {
@@ -143,7 +130,7 @@ export function renderLessonDetail(lessonId) {
   if (!lesson || !lesson.sourcePresent) return null;
   const title = lessonTitle(lesson);
   const sessionNumber = String(lesson.number).padStart(2, "0");
-  const hasProcessing = lesson.sourcePresent && !lesson.reserved;
+  const hasProcessing = lesson.sourcePresent;
   const isAr = getLanguage() === "ar";
 
   const processingIntro = sessionNumber === "04"
@@ -321,11 +308,7 @@ export function renderLessonDetail(lessonId) {
     <div class="page-actions"><a class="button button-secondary" href="#/lessons">${icon("arrow")} ${t("backToLessons")}</a></div>
   </div>
   <div class="notice" style="margin-bottom:16px">${icon("info")}<div>${t("sourceNote")}</div></div>
-  ${threePanelWorkspace}
-  ${hasProcessing ? `<details class="integrated-compare-section">
-    <summary><span class="integrated-compare-title">${t("integratedCompareTitle")}</span><span class="integrated-compare-hint">${t("integratedCompareDescription")}</span></summary>
-    <div id="lesson-compare-workspace"></div>
-  </details>` : ""}`;
+  ${threePanelWorkspace}`;
 }
 
 function formatBytes(bytes) {

@@ -1,5 +1,7 @@
 # Multimedia Lab — final QA record (v0.6.0)
 
+> **Current state (v0.7.0, 2026-12-09):** this is the QA record for the v0.6.0 build. The generated OpenCV workspace tools, the editable-code playground, the in-lesson Compare workspace, Compiler Online and the reserved Session 07 placeholder were removed in v0.7.0; the site now serves only the operations in `sec4.py`, `sec5.py` and `sec6.py`.
+
 Date: 2026-11-17
 
 ## Follow-up verification — 2026-11-24

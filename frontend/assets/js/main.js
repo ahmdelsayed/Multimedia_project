@@ -1,8 +1,6 @@
 import { getCurrentRoute, onRouteChange } from "./router.js";
 import { getLanguage, setLanguage, toggleLanguage, t } from "./localization.js";
 import { lessons, renderHome, renderLessons, renderLessonDetail, bindLessonUploader } from "./lessons.js";
-import { bindCompareWorkspace } from "./compare.js";
-import { renderCompiler } from "./compiler.js";
 import { refreshLessons } from "./lessons.js";
 import { initLightbox, openLightbox } from "./lightbox.js";
 
@@ -16,7 +14,6 @@ const icons = {
   home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V10Z"/>',
   book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z"/><path d="M4 17a2.5 2.5 0 0 1 2.5-2.5H20M8 7h7"/>',
   chevron: '<path d="m6 9 6 6 6-6"/>',
-  terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',
   arrow: '<path d="M5 12h14m-6-6 6 6-6 6"/>'
@@ -69,7 +66,7 @@ function updateLessonMenuLabel() {
 function updateBreadcrumbs(route, lesson) {
   const labels = {
     home: t("navHome"), lessons: t("navLessons"),
-    compiler: t("navCompiler"), lesson: lesson ? (lesson.titleKey ? t(lesson.titleKey) : lesson.title) : t("navLessons")
+    lesson: lesson ? (lesson.titleKey ? t(lesson.titleKey) : lesson.title) : t("navLessons")
   };
   const label = labels[route.name] || t("notFound");
   const safeLabel = String(label ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
@@ -80,10 +77,6 @@ function updateBreadcrumbs(route, lesson) {
 
 function renderCurrentRoute() {
   const route = getCurrentRoute();
-  if (route.name === "compare") {
-    window.location.hash = "#/lessons";
-    return;
-  }
   if (cleanupCurrentView) { cleanupCurrentView(); cleanupCurrentView = null; }
   const lesson = route.name === "lesson" ? lessons.find((item) => item.id === route.params[0]) : null;
   updateNavigation(route);
@@ -99,16 +92,12 @@ function renderCurrentRoute() {
       appView.innerHTML = markup || `<div class="pending-panel"><div><h2>${t("notFound")}</h2><p>${t("notFoundDescription")}</p><a class="button button-primary" href="#/lessons">${t("backToLessons")}</a></div></div>`;
       if (markup) {
         const cleanupLessonWorkspace = bindLessonUploader(appView, notify);
-        const compareWorkspace = appView.querySelector("#lesson-compare-workspace");
-        const cleanupCompareWorkspace = bindCompareWorkspace(compareWorkspace, notify);
         cleanupCurrentView = () => {
           cleanupLessonWorkspace();
-          cleanupCompareWorkspace();
         };
       }
       break;
     }
-    case "compiler": appView.innerHTML = renderCompiler(); break;
     default:
       appView.innerHTML = `<div class="pending-panel"><div><h2>${t("notFound")}</h2><p>${t("notFoundDescription")}</p><a class="button button-primary" href="#/home">${t("returnHome")}</a></div></div>`;
   }
@@ -127,7 +116,7 @@ function closeMobileNavigation() {
 function updateNavigationCounts() {
   const lessonCountElement = document.getElementById("lesson-nav-count");
   if (lessonCountElement) {
-    const lessonCount = lessons.filter((lesson) => lesson.sourcePresent && !lesson.reserved).length;
+    const lessonCount = lessons.filter((lesson) => lesson.sourcePresent).length;
     lessonCountElement.textContent = String(lessonCount).padStart(2, "0");
   }
 }

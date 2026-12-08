@@ -6,8 +6,7 @@ Tests for the Phase 7 Generic Session Renderer implementation.
 Verifies:
   1. session_renderer.js exists and exports the expected symbols.
   2. The renderer handles all three result types (image, plot, values).
-  3. The compare workspace is no longer locked to Sessions 04/05/06.
-  4. The lesson workspace now accepts any session number.
+  3. The lesson workspace accepts any session number.
   5. Existing Sessions 04/05/06 dispatch logic is preserved.
   6. Backend API response shapes are compatible with the generic renderer contract.
   7. Arabic/English rendering paths are both present.
@@ -194,45 +193,6 @@ def test_lessons_processing_intro_has_generic_fallback():
 
 
 # ---------------------------------------------------------------------------
-# 5. compare.js — generic renderer imported and used, panel filter updated
-# ---------------------------------------------------------------------------
-
-def test_compare_imports_generic_renderer():
-    source = read("frontend/assets/js/compare.js")
-    assert 'from "./session_renderer.js"' in source
-    assert "renderGenericSessionOutput" in source
-
-
-def test_compare_panel_output_uses_generic_renderer():
-    source = read("frontend/assets/js/compare.js")
-    # renderPanelOutput must delegate to renderGenericSessionOutput
-    assert "renderGenericSessionOutput(translatedPayload" in source
-
-
-def test_compare_supported_lessons_no_longer_hardcoded():
-    source = read("frontend/assets/js/compare.js")
-    # Must NOT contain the old hardcoded filter
-    assert '["04", "05", "06"].includes(' not in source, (
-        "compare.js supportedLessons() must not use a hardcoded session list after Phase 7"
-    )
-    # Must use the open filter instead
-    assert "lesson.sourcePresent" in source
-    assert "lesson.reserved" in source
-
-
-def test_compare_still_has_panel_limits():
-    source = read("frontend/assets/js/compare.js")
-    assert "const MAX_PANELS = 4" in source
-    assert "const MAX_IMAGES = 5" in source
-
-
-def test_compare_still_uses_session_api_routes():
-    source = read("frontend/assets/js/compare.js")
-    assert 'fetch(`/api/sessions/${session}/operations`' in source
-    assert 'fetch(`/api/sessions/${session}/process`' in source
-
-
-# ---------------------------------------------------------------------------
 # 6. Backend API response shapes are compatible
 # ---------------------------------------------------------------------------
 
@@ -329,11 +289,5 @@ def test_session06_specialist_renderer_still_in_lessons():
     source = read("frontend/assets/js/lessons.js")
     assert "function renderSession06Output(" in source
 
-
-def test_compare_drag_reorder_still_present():
-    """Regression: drag-and-drop panel reorder must still be there."""
-    source = read("frontend/assets/js/compare.js")
-    assert "dragstart" in source
-    assert "draggingPanelId" in source
 
 

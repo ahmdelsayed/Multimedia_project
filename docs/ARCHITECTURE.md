@@ -1,5 +1,7 @@
 # Multimedia Lab — architecture (v0.6.0)
 
+> **Current state (v0.7.0, 2026-12-09):** the site serves only the operations that exist in `sec4.py`, `sec5.py` and `sec6.py`. The generated OpenCV workspace tools, the editable-code playground, the in-lesson Compare workspace, Compiler Online (with `compiler_worker/`, `sandbox_worker.py` and `docker-compose.yml`) and the reserved Session 07 placeholder were removed. Any mention of them below is a record of the earlier v0.6.0 build.
+
 ## Local runtime
 
 ```text
@@ -20,14 +22,12 @@ Opening `frontend/index.html` directly, running `app.py`/Streamlit, or using `py
 
 ## Frontend
 
-- `frontend/index.html`: application shell, navigation, JS startup fallback, and paused Compiler navigation.
+- `frontend/index.html`: application shell, navigation and JS startup fallback.
 - `frontend/assets/css/variables.css`: approved Chromatic Science design tokens; palette remains unchanged.
 - `frontend/assets/css/*.css`: base, component and responsive styles.
 - `frontend/assets/js/main.js`: lesson routes, language shell and API health/version indicator.
 - `frontend/assets/js/localization.js`: Arabic/English strings and RTL/LTR direction.
 - `frontend/assets/js/lessons.js`: API-backed lesson catalogue, image preview, processing, source excerpts, localized operation labels and in-memory lesson state.
-- `frontend/assets/js/compare.js`: the in-lesson comparison section supports up to five images and four independent session/image/operation/result states; each panel makes real API requests; drag reorder moves panel state by ID.
-- `frontend/assets/js/compiler.js`: paused-state view only; no code execution.
 
 Lesson and in-lesson comparison state survives language-triggered DOM replacement while the page remains open. It does not survive page reload, tab close or browser restart.
 
@@ -56,7 +56,7 @@ Lesson and in-lesson comparison state survives language-triggered DOM replacemen
 
 The two-digit URL segments `/04`, `/05`, `/06` are intentional and must not be converted to `/4`, `/5`, `/6`.
 
-The lesson operation picker displays verified academic operations and separately labeled OpenCV workspace tools as interactive cards. Workspace tools run through the constrained `/api/workspace/process` endpoint; their generated code is not attributed to the academic course sources.
+The lesson operation picker displays only the verified academic operations of the session as interactive cards. Each card carries the exact instructor excerpt and runs through its hash-verified adapter; nothing outside the course source can be executed.
 
 ## In-lesson comparison
 
@@ -68,10 +68,10 @@ The lesson operation picker displays verified academic operations and separately
 - Language switching redraws the page but leaves module state intact.
 - Browser harness verified up to four panels, three independent outputs from three different session adapters, state after drag reorder, and language rerender. A full user-side check on the target machine remains part of acceptance.
 
-## Compiler and security boundaries
+## Security boundaries
 
-Compiler Online is paused and not connected to an execution worker. `compiler_worker/Dockerfile` and Compose profile are scaffolding only; no untrusted student code runs in the app. A future Compiler must use OS-level isolation, non-root execution, resource limits, filesystem restrictions, allowlisted packages and no network by default.
+No student code runs in the app: there is no compiler, no sandbox worker and no code-execution endpoint. Only the fixed, source-backed operations are executed, through their adapters.
 
 ## Remote access
 
-The server binds to `127.0.0.1` by default. It does not expose itself to LAN devices. In hosted deployment, FastAPI and any approved secure compiler worker would run on the server, not in the visitor's browser.
+The server binds to `127.0.0.1` by default. It does not expose itself to LAN devices. In hosted deployment, FastAPI runs on the server, not in the visitor's browser.

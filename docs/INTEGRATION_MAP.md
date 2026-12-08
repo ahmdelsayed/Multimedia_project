@@ -1,5 +1,7 @@
 # Multimedia Lab — source-to-API integration map (v0.6.0)
 
+> **Current state (v0.7.0, 2026-12-09):** the site serves only the operations that exist in `sec4.py`, `sec5.py` and `sec6.py`. The generated OpenCV workspace tools, the editable-code playground, the in-lesson Compare workspace, Compiler Online (with `compiler_worker/`, `sandbox_worker.py` and `docker-compose.yml`) and the reserved Session 07 placeholder were removed. Any mention of them below is a record of the earlier v0.6.0 build.
+
 This map is based on the three protected Python source files in the supplied project bundle. The backend checks the fixed SHA-256 baseline before exposing the operation list or processing an image.
 
 **Academic source structure:** `sec4.py` and `sec5.py` contain module-level statements rather than callable operations. `sec6.py` contains module-level CMY/CMYK processing statements and one function, `rgb_to_cmyk(r, g, b)`, at lines 135–150. The adapters do not import the side-effectful instructor modules. They reproduce the exact referenced expressions in separate application-owned modules; Session 06 extracts and calls the original single-pixel function definition after verifying the source hash.
@@ -66,14 +68,11 @@ The comparison workflow is embedded in each lesson page. It is not a standalone 
 | Panel session selector | Each panel stores its own `sessionNumber` (`04`, `05`, or `06`) | `GET /api/sessions/{04|05|06}/operations` | Panel-specific operation list and exact source excerpt | Browser harness |
 | Panel image selector | Each panel stores `selectedImageId` independently | File is attached to that panel's process request | Panel-specific original image | Browser harness |
 | Panel operation selector | Each panel stores `selectedOperationId` | Uses operation ID from the selected session's real API list | Panel-specific source excerpt and label | Browser harness |
-| Panel Run | Own loading/error/result state per panel | `POST /api/sessions/{04|05|06}/process` | Real PNG/plot/value payload and metadata | Browser harness; 3 sessions executed in one Compare run |
 | Drag reorder | Reorders full panel objects by stable panel ID | None; no server persistence required | Image/operation/result state stays with the same panel | Browser drag-and-drop harness |
 
-The browser harness verified four active panels, the four-panel limit, independent outputs from Sessions 04/05/06, drag reordering with output-state retention, and language switching without losing the panel data. Compare state remains in memory only and is cleared on a full page reload.
 
 ## Remaining work outside this integration
 
 - Detailed, instructor-reviewed bilingual explanations beside every important source line are not complete; current explanations are operation-level summaries.
-- An independent student experiment editor and student-owned copy remain unimplemented. Five workspace tools have bounded parameter controls; only fixed, approved operation IDs can run.
-- Compiler Online is paused. No student Python execution or sandbox is active.
-- Session 07 remains reserved until the official source is supplied. Sessions 08–11 are future slots. Session 03 Audio is excluded.
+- An independent student experiment editor and student-owned copy are not part of this project.
+- Only Sessions 04, 05 and 06 exist; there are no reserved or future session slots in the UI.

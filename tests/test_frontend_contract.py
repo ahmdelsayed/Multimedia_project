@@ -123,31 +123,24 @@ def test_removed_project_pages_have_no_navigation_or_rendering_code():
     assert 'stepExperiment: "راجع النتيجة"' in localization
 
 
-def test_compare_workspace_is_connected_to_independent_session_processing():
-    compare = read("frontend/assets/js/compare.js")
+def test_non_lab_modules_are_gone():
+    index = read("frontend/index.html")
     main = read("frontend/assets/js/main.js")
     lessons = read("frontend/assets/js/lessons.js")
     localization = read("frontend/assets/js/localization.js")
-    assert "const MAX_PANELS = 4" in compare
-    assert "const MAX_IMAGES = 5" in compare
-    assert 'fetch(`/api/sessions/${session}/operations`' in compare
-    assert 'fetch(`/api/sessions/${session}/process`' in compare
-    assert "data-panel-session" in compare and "data-panel-image" in compare
-    assert "data-run-panel" in compare and "dragstart" in compare
-    assert "bindCompareWorkspace(compareWorkspace, notify)" in main
-    assert 'id="lesson-compare-workspace"' in lessons
-    assert 'data-panel-operation="${panel.id}"' in compare
-    assert '<select class="select-field" id="compare-operation-' not in compare
-    assert "compareNeedImageAndOperation" in localization
-    assert "compareRun" in localization
-
-
-def test_compare_is_embedded_in_lesson_workflow_not_a_standalone_page():
-    index = read("frontend/index.html")
-    main = read("frontend/assets/js/main.js")
-    assert '#/compare' not in index
-    assert "renderComparePage" not in main
-    assert 'window.location.hash = "#/lessons"' in main
+    root = Path(__file__).resolve().parents[1]
+    assert not (root / "frontend/assets/js/compare.js").exists()
+    assert not (root / "frontend/assets/js/compiler.js").exists()
+    assert not (root / "compiler_worker").exists()
+    assert not (root / "backend/services/sandbox_worker.py").exists()
+    assert not (root / "docker-compose.yml").exists()
+    for removed in ("compare", "compiler", "session07", "session-07"):
+        assert removed not in index
+        assert removed not in main
+        assert removed not in lessons
+        assert removed not in localization
+    assert "#/compare" not in index
+    assert "Session 08" not in lessons
 
 
 def test_frontend_boot_diagnostic_and_same_origin_api_helper():

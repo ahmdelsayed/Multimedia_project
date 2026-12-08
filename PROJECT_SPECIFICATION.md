@@ -1,5 +1,7 @@
 # Multimedia Lab — project specification snapshot
 
+> **Current state (v0.7.0, 2026-12-09):** the site serves only the operations that exist in `sec4.py`, `sec5.py` and `sec6.py`. The generated OpenCV workspace tools, the editable-code playground, the in-lesson Compare workspace, Compiler Online (with `compiler_worker/`, `sandbox_worker.py` and `docker-compose.yml`) and the reserved Session 07 placeholder were removed. Any mention of them below is a record of the earlier v0.6.0 build.
+
 **Product:** Interactive Multimedia Learning & Programming Platform  
 **Course display name:** Multimedia  
 **University:** Sinai University — Faculty of Information Technology and Computer Science, Qantara Branch  
@@ -54,7 +56,7 @@ The supplied `sec4.py`, `sec5.py`, and `sec6.py` remain byte-identical to the su
 - Session 05 histogram processing for eight operations in `sec5.py`, preserving explicit manual loops.
 - Session 06 CMY/CMYK processing for four source-grounded operations, preserving formulas and calling the original `rgb_to_cmyk` function for the single-pixel task.
 - Bilingual operation labels and summaries, exact source excerpts, and in-memory lesson state across language switching.
-- Compiler Online remains paused. The four-panel, multi-session comparison workflow is embedded inside each lesson workspace rather than exposed as a separate page.
-- Reviewed per-line teaching explanations, student experiment editor, full reviewed line-by-line teaching explanations, the student experiment editor and isolated Compiler sandbox remain to be implemented.
+- The site exposes only the operations present in `sec4.py`, `sec5.py` and `sec6.py`: no comparison workspace, no compiler and no generated-tool playground.
+- Reviewed per-line teaching explanations remain to be implemented. There is no student experiment editor and no code sandbox.
 
 See `docs/DEVELOPMENT_STATUS.md`, `docs/MISSING_FEATURE_AUDIT.md` and `docs/INTEGRATION_MAP.md` for verified scope and remaining work.

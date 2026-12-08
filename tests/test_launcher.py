@@ -43,14 +43,10 @@ def test_explicit_busy_port_fails_with_clear_error(monkeypatch):
             start_local.choose_port("127.0.0.1")
 
 
-def test_api_helper_and_compare_use_same_origin_and_real_session_routes():
+def test_api_helper_and_lesson_workspace_use_same_origin_and_real_session_routes():
     root = start_local.PROJECT_ROOT
     api_js = (root / "frontend/assets/js/api.js").read_text(encoding="utf-8")
-    compare_js = (root / "frontend/assets/js/compare.js").read_text(encoding="utf-8")
-    main_js = (root / "frontend/assets/js/main.js").read_text(encoding="utf-8")
+    lessons_js = (root / "frontend/assets/js/lessons.js").read_text(encoding="utf-8")
     assert 'window.MULTIMEDIA_API_BASE || ""' in api_js
-    assert "fetch(`/api/sessions/${session}/operations`" in compare_js
-    assert "fetch(`/api/sessions/${session}/process`" in compare_js
-    assert "bindCompareWorkspace(compareWorkspace, notify)" in main_js
-    assert 'id="lesson-compare-workspace"' in (root / "frontend/assets/js/lessons.js").read_text(encoding="utf-8")
-    assert "data-remove-panel" in compare_js and "dragstart" in compare_js and "drop" in compare_js
+    assert "fetch(`/api/sessions/${apiSession}/operations`" in lessons_js
+    assert "fetch(processUrl, { method: \"POST\", body: form })" in lessons_js
