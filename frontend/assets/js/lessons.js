@@ -65,23 +65,10 @@ function icon(name) {
     rotate: '<path d="M20 7v5h-5"/><path d="M19 12a7 7 0 1 1-2-5l3 5"/>',
     chart: '<path d="M4 19V5m0 14h17"/><path d="M8 16v-5m5 5V7m5 9v-8"/>',
     palette: '<path d="M12 3a9 9 0 1 0 0 18h1.2a1.8 1.8 0 0 0 1.3-3.1 1.8 1.8 0 0 1 1.3-3.1H18a3 3 0 0 0 3-3c0-4.9-4-8.8-9-8.8Z"/><circle cx="7.5" cy="11" r=".8"/><circle cx="10" cy="7.5" r=".8"/><circle cx="15" cy="8" r=".8"/>',
-    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
-    contrast: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18V3Z"/>',
-    flip: '<path d="M4 7h16l-4-4m4 14H4l4 4"/><path d="M12 3v18"/>',
-    blur: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v1m0 18v1M2 12h1m18 0h1"/>',
-    edge: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8h3v3H8zm5 5h3v3h-3z"/>',
     layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>'
   };
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.info}</svg>`;
 }
-
-const workspaceOperations = [
-  { id: "brightness", workspaceOperation: true, icon: "sun", label: "Brightness", label_ar: "السطوع", explanation_en: "Adjust pixel brightness with OpenCV's convertScaleAbs operation.", explanation_ar: "اضبط سطوع البكسلات باستخدام عملية convertScaleAbs في OpenCV.", explanation_steps_en: ["convertScaleAbs applies the selected offset to pixel values.", "The result is clipped to the valid 8-bit range."], explanation_steps_ar: ["تضيف convertScaleAbs الإزاحة المختارة إلى قيم البكسلات.", "تُحصر النتيجة ضمن المجال الصحيح ذي 8 بت."] },
-  { id: "contrast", workspaceOperation: true, icon: "contrast", label: "Contrast", label_ar: "التباين", explanation_en: "Scale the distance of pixel values from black to adjust contrast.", explanation_ar: "غيّر مقياس قيم البكسلات لضبط تباين الصورة.", explanation_steps_en: ["The alpha parameter scales each input value.", "A factor above 1 increases contrast; a factor below 1 reduces it."], explanation_steps_ar: ["يضرب معامل alpha كل قيمة دخل في معامل القياس.", "القيمة الأكبر من 1 تزيد التباين، والأقل من 1 تخفضه."] },
-  { id: "flip", workspaceOperation: true, icon: "flip", label: "Flip / Mirror", label_ar: "قلب / عكس", explanation_en: "Mirror the image horizontally, vertically, or across both axes.", explanation_ar: "اعكس الصورة أفقيًا أو رأسيًا أو على المحورين.", explanation_steps_en: ["Choose the horizontal, vertical, or both-axes flip code.", "OpenCV reorders pixels without changing their color values."], explanation_steps_ar: ["اختر رمز القلب الأفقي أو الرأسي أو على المحورين.", "تعيد OpenCV ترتيب البكسلات دون تغيير قيم ألوانها."] },
-  { id: "gaussian_blur", workspaceOperation: true, icon: "blur", label: "Gaussian Blur", label_ar: "تمويه Gaussian", explanation_en: "Smooth the image with a configurable odd-sized Gaussian kernel.", explanation_ar: "نعّم الصورة باستخدام مرشح Gaussian قابل لضبط الحجم الفردي.", explanation_steps_en: ["The odd kernel size defines the neighborhood used for smoothing.", "Gaussian weights give nearby pixels more influence than distant pixels."], explanation_steps_ar: ["يحدد حجم النواة الفردي الجوار المستخدم للتنعيم.", "تعطي أوزان Gaussian البكسلات القريبة تأثيرًا أكبر من البعيدة."] },
-  { id: "canny_edge", workspaceOperation: true, icon: "edge", label: "Edge Detection", label_ar: "اكتشاف الحواف", explanation_en: "Find image edges with the OpenCV Canny detector and adjustable thresholds.", explanation_ar: "اكتشف حواف الصورة باستخدام Canny مع عتبات قابلة للضبط.", explanation_steps_en: ["Canny compares image gradients against the two thresholds.", "The output is a single-channel edge map."], explanation_steps_ar: ["تقارن Canny تدرجات الصورة بعتبتي الكشف.", "الناتج خريطة حواف ذات قناة واحدة."] }
-];
 
 function operationIcon(operation) {
   if (operation.icon) return operation.icon;
@@ -275,51 +262,33 @@ export function renderLessonDetail(lessonId) {
             </details>
           </div>
 
-          <!-- Dynamic Parameter Controls -->
-          <div class="params-container" id="operation-params-container" style="display:none;">
-            <div class="params-header">
-              <span>${isAr ? "معاملات تفاعلية" : "Interactive Parameters"}</span>
-              <span class="lesson-meta">${isAr ? "تحديث تلقائي للكود" : "Syncs to Code"}</span>
-            </div>
-            <div id="params-controls-body"></div>
-          </div>
-
           <div class="notice" style="margin-top:auto;">
             ${icon("info")}
             <div id="lesson-operation-guidance">
               ${isAr
-                  ? "مقتطف المصدر حرفي ولا يتغير. يشغّل Run المحوّل المرتبط بالمصدر بعد التحقق من بصمته، وليس ملف المحاضرة كاملًا ذي عمليات القراءة والرسم. تُتحقق تعديلات Session 04 قبل التشغيل."
-                  : "The source excerpt is exact and remains unchanged. Run uses its hash-verified adapter, not the full lecture file with top-level file and plotting I/O. Session 04 edits are validated before execution."}
+                  ? "مقتطف المصدر حرفي ولا يتغير. يشغّل Run المحوّل المرتبط بالمصدر بعد التحقق من بصمته، وليس ملف المحاضرة كاملًا ذي عمليات القراءة والرسم."
+                  : "The source excerpt is exact and remains unchanged. Run uses its hash-verified adapter, not the full lecture file with top-level file and plotting I/O."}
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Panel C: Real Editable Code Editor -->
+      <!-- Panel C: Instructor source and the Run control -->
       <section class="workspace-panel panel-code" aria-labelledby="panel-code-heading">
         <div class="workspace-panel-header">
           <div class="editor-status-indicators">
-            <h3 id="panel-code-heading">${icon("code")} ${isAr ? "محرر الكود" : "Python Code Editor"}</h3>
+            <h3 id="panel-code-heading">${icon("code")} ${isAr ? "كود المحاضر" : "Instructor code"}</h3>
             <span class="editor-lang-tag">Python 3.12 · OpenCV</span>
-            <span class="editor-modified-pill" id="editor-modified-pill">
-              ${isAr ? "● معدّل" : "● Modified"}
-            </span>
           </div>
           <div class="editor-buttons">
             <button type="button" class="editor-tool-btn" id="btn-copy-code" title="${isAr ? "نسخ الكود" : "Copy code"}">
               ${icon("copy")} <span id="copy-btn-text">${isAr ? "نسخ" : "Copy"}</span>
             </button>
-            <button type="button" class="editor-tool-btn" id="btn-experiment-code" hidden title="${isAr ? "إنشاء نسخة للتجربة" : "Create an experiment copy"}">
-              ${icon("code")} <span>${isAr ? "نسخة للتجربة" : "Experiment copy"}</span>
-            </button>
-            <button type="button" class="editor-tool-btn" id="btn-reset-code" title="${isAr ? "استعادة المصدر أو القيم الافتراضية" : "Reset to original source or default code"}">
-              ${icon("reset")} <span>${isAr ? "استعادة" : "Reset"}</span>
-            </button>
           </div>
         </div>
         <div class="workspace-panel-body">
           <div class="code-editor-wrapper">
-            <textarea id="lesson-editable-code" class="code-textarea" spellcheck="false" placeholder="# Python code will appear here after selecting an operation..."></textarea>
+            <textarea id="lesson-editable-code" class="code-textarea" spellcheck="false" readonly placeholder="# ${isAr ? "كود المحاضر يظهر هنا بعد اختيار العملية" : "The instructor code appears here once you select an operation"}"></textarea>
           </div>
 
           <div class="editor-run-footer">
@@ -327,7 +296,6 @@ export function renderLessonDetail(lessonId) {
               <button type="button" id="lesson-run" class="btn-run-editor" disabled>
                 ${icon("play")}
                 <span id="lesson-run-label">${isAr ? "تشغيل / تحديث النتيجة" : "Run / Refresh Result"}</span>
-                <small style="opacity:0.75;font-size:10px;margin-inline-start:4px">(Ctrl+Enter)</small>
               </button>
             </div>
             <div class="editor-feedback-box">
@@ -373,7 +341,7 @@ function getLessonWorkspaceState(sessionNumber) {
     lessonWorkspaceStates.set(sessionNumber, {
       selected: [], selectedImageId: null, operations: [], operationsReady: false,
       selectedOperationId: null, lastPayload: null, lastImageId: null, lastOperationId: null, loading: false,
-      operationsPromise: null, paramsByOperation: {}, modifiedOperationCode: {}, customCodeByOperation: {}
+      operationsPromise: null
     });
   }
   return lessonWorkspaceStates.get(sessionNumber);
@@ -414,20 +382,14 @@ export function bindLessonUploader(root, notify) {
   const procChannels = root.querySelector("#processed-channels");
   const procStateText = root.querySelector("#processed-state-text");
   const editableCode = root.querySelector("#lesson-editable-code");
-  const modifiedPill = root.querySelector("#editor-modified-pill");
   const btnCopyCode = root.querySelector("#btn-copy-code");
-  const btnExperimentCode = root.querySelector("#btn-experiment-code");
-  const btnResetCode = root.querySelector("#btn-reset-code");
   const copyBtnText = root.querySelector("#copy-btn-text");
   const errorAlert = root.querySelector("#editor-error-alert");
-  const paramsContainer = root.querySelector("#operation-params-container");
-  const paramsBody = root.querySelector("#params-controls-body");
 
   const state = getLessonWorkspaceState(sessionNumber);
   const allowed = new Set(["image/png", "image/jpeg", "image/webp"]);
   const allowedExtensions = new Set([".png", ".jpg", ".jpeg", ".webp"]);
   let animationTimer = null;
-  let activeParams = {};
 
   const operationLabel = (operation) => getLanguage() === "ar"
     ? (operation?.label_ar || operation?.label || "")
@@ -439,20 +401,16 @@ export function bindLessonUploader(root, notify) {
       operationCards.innerHTML = `<p class="operation-grid-message">${getLanguage() === "ar" ? "جارٍ تحميل العمليات..." : "Loading operations…"}</p>`;
       return;
     }
-    const renderGroup = (operations, title) => operations.length
-      ? `<section class="operation-card-group"><h4>${title}</h4><div class="operation-card-grid">${operations.map((operation) => {
+    operationCards.innerHTML = state.operations.length
+      ? `<section class="operation-card-group"><h4>${t("sourceBackedOperations")}</h4><div class="operation-card-grid">${state.operations.map((operation) => {
         const selected = operation.id === state.selectedOperationId;
-        const source = operation.workspaceOperation ? t("workspaceToolBadge") : operation.academic_source;
         return `<button type="button" class="operation-card${selected ? " is-selected" : ""}" data-operation-id="${escapeHTML(operation.id)}" aria-pressed="${selected}">
           <span class="operation-card-icon">${icon(operationIcon(operation))}</span>
-          <span class="operation-card-copy"><strong>${escapeHTML(operationLabel(operation))}</strong><small>${escapeHTML(source || "")}</small></span>
+          <span class="operation-card-copy"><strong>${escapeHTML(operationLabel(operation))}</strong><small>${escapeHTML(operation.academic_source || "")}</small></span>
           <span class="operation-card-check">${icon("check")}</span>
         </button>`;
       }).join("")}</div></section>`
       : "";
-    const academicOperations = state.operations.filter((operation) => !operation.workspaceOperation);
-    const customOperations = state.operations.filter((operation) => operation.workspaceOperation);
-    operationCards.innerHTML = `${renderGroup(academicOperations, t("sourceBackedOperations"))}${renderGroup(customOperations, t("workspaceTools"))}`;
   };
 
   const updateRunState = () => {
@@ -460,292 +418,6 @@ export function bindLessonUploader(root, notify) {
   };
 
   const selectedItem = () => state.selected.find((item) => item.id === state.selectedImageId) || state.selected[0] || null;
-
-  // Code generator based on operation and current parameters
-  const generateCode = (opId, params = {}) => {
-    if (opId === "brightness") {
-      return `adjusted = cv2.convertScaleAbs(image, alpha=1.0, beta=${params.beta ?? 0})`;
-    }
-    if (opId === "contrast") {
-      return `adjusted = cv2.convertScaleAbs(image, alpha=${Number(params.alpha ?? 1.25).toFixed(2)}, beta=0)`;
-    }
-    if (opId === "flip") {
-      return `flipped = cv2.flip(image, ${params.flipCode ?? 1})`;
-    }
-    if (opId === "gaussian_blur") {
-      const kernel = params.kernel ?? 5;
-      return `blurred = cv2.GaussianBlur(image, (${kernel}, ${kernel}), 0)`;
-    }
-    if (opId === "canny_edge") {
-      return `gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)\nedges = cv2.Canny(gray, ${params.threshold1 ?? 80}, ${params.threshold2 ?? 160})`;
-    }
-    if (opId === "grayscale") {
-      return "gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)";
-    }
-    if (opId === "threshold_127" || opId === "threshold_100") {
-      const thresh = params.thresh ?? (opId === "threshold_100" ? 100 : 127);
-      const maxval = params.maxval ?? 255;
-      const type = params.type ?? "cv2.THRESH_BINARY";
-      return `gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)\n_, thresholded = cv2.threshold(gray, ${thresh}, ${maxval}, ${type})`;
-    }
-    if (opId === "resize_300" || opId === "resize_150") {
-      const w = params.width ?? (opId === "resize_150" ? 150 : 300);
-      const h = params.height ?? (opId === "resize_150" ? 150 : 300);
-      return `resized = cv2.resize(image, (${w}, ${h}))`;
-    }
-    if (opId === "rotate_90_cw" || opId === "rotate_180") {
-      const rot = params.rotFlag ?? (opId === "rotate_180" ? "cv2.ROTATE_180" : "cv2.ROTATE_90_CLOCKWISE");
-      return `rotated = cv2.rotate(image, ${rot})`;
-    }
-    const currentOp = state.operations.find((op) => op.id === opId);
-    return currentOp?.source_code || "";
-  };
-
-  const renderParamControls = (opId) => {
-    if (!paramsContainer || !paramsBody) return;
-    const isAr = getLanguage() === "ar";
-    paramsBody.innerHTML = "";
-    paramsContainer.style.display = "none";
-
-    const formatParam = (value, step) => step < 1 ? Number(value).toFixed(2) : String(value);
-    const addSlider = (key, label, min, max, step, defaultValue) => {
-      activeParams[key] = activeParams[key] ?? defaultValue;
-      const rangeId = `param-${key}-range`;
-      const numberId = `param-${key}-number`;
-      const valueId = `param-${key}-value`;
-      const value = formatParam(activeParams[key], step);
-      paramsBody.insertAdjacentHTML("beforeend", `
-        <div class="param-control-row">
-          <label class="param-label-text" for="${rangeId}">${label}: <output id="${valueId}">${value}</output></label>
-          <div class="param-slider-wrap">
-            <input type="range" class="param-slider" id="${rangeId}" min="${min}" max="${max}" step="${step}" value="${value}">
-            <input type="number" class="param-number-input" id="${numberId}" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${label}">
-          </div>
-        </div>`);
-      const range = paramsBody.querySelector(`#${rangeId}`);
-      const number = paramsBody.querySelector(`#${numberId}`);
-      const outputValue = paramsBody.querySelector(`#${valueId}`);
-      const update = (raw) => {
-        const numeric = Number(raw);
-        if (!Number.isFinite(numeric)) return;
-        const stepped = min + Math.round((Math.min(max, Math.max(min, numeric)) - min) / step) * step;
-        activeParams[key] = Number(stepped.toFixed(2));
-        if (opId === "canny_edge" && key === "threshold1" && activeParams.threshold1 >= activeParams.threshold2) {
-          activeParams.threshold2 = Math.min(500, activeParams.threshold1 + 1);
-          paramsBody.querySelector("#param-threshold2-range").value = activeParams.threshold2;
-          paramsBody.querySelector("#param-threshold2-number").value = activeParams.threshold2;
-          paramsBody.querySelector("#param-threshold2-value").textContent = activeParams.threshold2;
-        } else if (opId === "canny_edge" && key === "threshold2" && activeParams.threshold2 <= activeParams.threshold1) {
-          activeParams.threshold1 = Math.max(0, activeParams.threshold2 - 1);
-          paramsBody.querySelector("#param-threshold1-range").value = activeParams.threshold1;
-          paramsBody.querySelector("#param-threshold1-number").value = activeParams.threshold1;
-          paramsBody.querySelector("#param-threshold1-value").textContent = activeParams.threshold1;
-        }
-        const displayValue = formatParam(activeParams[key], step);
-        range.value = displayValue;
-        number.value = displayValue;
-        outputValue.textContent = displayValue;
-        updateCodeFromParams();
-      };
-      range.addEventListener("input", (event) => update(event.target.value));
-      number.addEventListener("change", (event) => update(event.target.value));
-    };
-
-    const addSelect = (key, label, options, defaultValue) => {
-      activeParams[key] = activeParams[key] ?? defaultValue;
-      paramsBody.innerHTML = `<div class="param-control-row">
-        <label class="param-label-text" for="param-${key}">${label}</label>
-        <select id="param-${key}" class="select-field param-select">${options.map(([value, name]) =>
-          `<option value="${value}" ${activeParams[key] === value ? "selected" : ""}>${name}</option>`).join("")}</select>
-      </div>`;
-      paramsBody.querySelector(`#param-${key}`).addEventListener("change", (event) => {
-        activeParams[key] = event.target.value;
-        updateCodeFromParams();
-      });
-    };
-
-    if (opId === "brightness") {
-      addSlider("beta", isAr ? "السطوع" : "Brightness", -100, 100, 1, 0);
-      paramsContainer.style.display = "flex";
-      return;
-    }
-
-    if (opId === "contrast") {
-      addSlider("alpha", isAr ? "مستوى التباين" : "Contrast level", 0.25, 3, 0.05, 1.25);
-      paramsContainer.style.display = "flex";
-      return;
-    }
-
-    if (opId === "flip") {
-      addSelect("flipCode", isAr ? "اتجاه القلب" : "Mirror direction", [
-        ["1", isAr ? "أفقي" : "Horizontal"],
-        ["0", isAr ? "رأسي" : "Vertical"],
-        ["-1", isAr ? "المحوران" : "Both axes"]
-      ], "1");
-      paramsContainer.style.display = "flex";
-      return;
-    }
-
-    if (opId === "gaussian_blur") {
-      addSlider("kernel", isAr ? "شدة التمويه · حجم المرشح" : "Blur strength · kernel size", 3, 15, 2, 5);
-      paramsContainer.style.display = "flex";
-      return;
-    }
-
-    if (opId === "canny_edge") {
-      addSlider("threshold1", isAr ? "العتبة الدنيا" : "Lower threshold", 0, 499, 1, 80);
-      addSlider("threshold2", isAr ? "العتبة العليا" : "Upper threshold", 1, 500, 1, 160);
-      paramsContainer.style.display = "flex";
-      return;
-    }
-
-    if (opId === "threshold_127" || opId === "threshold_100") {
-      const defaultThresh = opId === "threshold_100" ? 100 : 127;
-      activeParams.thresh = activeParams.thresh ?? defaultThresh;
-      activeParams.maxval = activeParams.maxval ?? 255;
-      activeParams.type = activeParams.type ?? "cv2.THRESH_BINARY";
-
-      paramsBody.innerHTML = `
-        <div class="param-control-row">
-          <span class="param-label-text">${isAr ? "قيمة العتبة (Threshold)" : "Threshold Value"}: <strong id="val-thresh">${activeParams.thresh}</strong></span>
-          <div class="param-slider-wrap">
-            <input type="range" class="param-slider" id="input-thresh" min="0" max="255" value="${activeParams.thresh}">
-            <input type="number" class="param-number-input" id="num-thresh" min="0" max="255" value="${activeParams.thresh}">
-          </div>
-        </div>
-        <div class="param-control-row" style="margin-top:8px;">
-          <span class="param-label-text">${isAr ? "القيمة القصوى (Max Value)" : "Max Value"}: <strong id="val-maxval">${activeParams.maxval}</strong></span>
-          <div class="param-slider-wrap">
-            <input type="range" class="param-slider" id="input-maxval" min="0" max="255" value="${activeParams.maxval}">
-            <input type="number" class="param-number-input" id="num-maxval" min="0" max="255" value="${activeParams.maxval}">
-          </div>
-        </div>
-        <div class="param-control-row" style="margin-top:8px;">
-          <span class="param-label-text">${isAr ? "نوع العتبة (Type)" : "Threshold Type"}:</span>
-          <select id="input-thresh-type" class="select-field" style="min-height:30px;font-size:10px;">
-            <option value="cv2.THRESH_BINARY" ${activeParams.type === "cv2.THRESH_BINARY" ? "selected" : ""}>THRESH_BINARY</option>
-            <option value="cv2.THRESH_BINARY_INV" ${activeParams.type === "cv2.THRESH_BINARY_INV" ? "selected" : ""}>THRESH_BINARY_INV</option>
-            <option value="cv2.THRESH_TRUNC" ${activeParams.type === "cv2.THRESH_TRUNC" ? "selected" : ""}>THRESH_TRUNC</option>
-            <option value="cv2.THRESH_TOZERO" ${activeParams.type === "cv2.THRESH_TOZERO" ? "selected" : ""}>THRESH_TOZERO</option>
-          </select>
-        </div>
-      `;
-      paramsContainer.style.display = "flex";
-
-      const tRange = paramsBody.querySelector("#input-thresh");
-      const tNum = paramsBody.querySelector("#num-thresh");
-      const tDisp = paramsBody.querySelector("#val-thresh");
-      const mRange = paramsBody.querySelector("#input-maxval");
-      const mNum = paramsBody.querySelector("#num-maxval");
-      const mDisp = paramsBody.querySelector("#val-maxval");
-      const typeSelect = paramsBody.querySelector("#input-thresh-type");
-
-      const onThreshChange = (val) => {
-        const normalized = Math.min(255, Math.max(0, Math.round(Number(val) || 0)));
-        activeParams.thresh = normalized;
-        tRange.value = normalized;
-        tNum.value = normalized;
-        tDisp.textContent = normalized;
-        updateCodeFromParams();
-      };
-      tRange.addEventListener("input", (e) => onThreshChange(e.target.value));
-      tNum.addEventListener("change", (e) => onThreshChange(e.target.value));
-
-      const onMaxChange = (val) => {
-        const normalized = Math.min(255, Math.max(0, Math.round(Number(val) || 0)));
-        activeParams.maxval = normalized;
-        mRange.value = normalized;
-        mNum.value = normalized;
-        mDisp.textContent = normalized;
-        updateCodeFromParams();
-      };
-      mRange.addEventListener("input", (e) => onMaxChange(e.target.value));
-      mNum.addEventListener("change", (e) => onMaxChange(e.target.value));
-
-      typeSelect.addEventListener("change", (e) => {
-        activeParams.type = e.target.value;
-        updateCodeFromParams();
-      });
-      return;
-    }
-
-    if (opId === "resize_300" || opId === "resize_150") {
-      const defaultSize = opId === "resize_150" ? 150 : 300;
-      activeParams.width = activeParams.width ?? defaultSize;
-      activeParams.height = activeParams.height ?? defaultSize;
-
-      paramsBody.innerHTML = `
-        <div class="param-control-row">
-          <span class="param-label-text">${isAr ? "العرض الجديد (Width)" : "New Width (px)"}</span>
-          <input type="number" class="param-number-input" id="resize-w" min="1" max="2000" value="${activeParams.width}">
-        </div>
-        <div class="param-control-row" style="margin-top:8px;">
-          <span class="param-label-text">${isAr ? "الارتفاع الجديد (Height)" : "New Height (px)"}</span>
-          <input type="number" class="param-number-input" id="resize-h" min="1" max="2000" value="${activeParams.height}">
-        </div>
-      `;
-      paramsContainer.style.display = "flex";
-
-      const wInput = paramsBody.querySelector("#resize-w");
-      const hInput = paramsBody.querySelector("#resize-h");
-      const normalizeDimension = (raw) => {
-        const value = Number(raw);
-        return Number.isFinite(value) ? Math.min(2000, Math.max(1, Math.round(value))) : defaultSize;
-      };
-      wInput.addEventListener("change", (e) => {
-        activeParams.width = normalizeDimension(e.target.value);
-        wInput.value = activeParams.width;
-        updateCodeFromParams();
-      });
-      hInput.addEventListener("change", (e) => {
-        activeParams.height = normalizeDimension(e.target.value);
-        hInput.value = activeParams.height;
-        updateCodeFromParams();
-      });
-      return;
-    }
-
-    if (opId === "rotate_90_cw" || opId === "rotate_180") {
-      activeParams.rotFlag = activeParams.rotFlag ?? (opId === "rotate_180" ? "cv2.ROTATE_180" : "cv2.ROTATE_90_CLOCKWISE");
-      paramsBody.innerHTML = `
-        <div class="param-control-row">
-          <span class="param-label-text">${isAr ? "زاوية التدوير" : "Rotation Angle"}</span>
-          <select id="rotate-select" class="select-field" style="min-height:30px;font-size:10px;">
-            <option value="cv2.ROTATE_90_CLOCKWISE" ${activeParams.rotFlag === "cv2.ROTATE_90_CLOCKWISE" ? "selected" : ""}>${isAr ? "90° مع عقارب الساعة" : "90° Clockwise"}</option>
-            <option value="cv2.ROTATE_180" ${activeParams.rotFlag === "cv2.ROTATE_180" ? "selected" : ""}>${isAr ? "180°" : "180°"}</option>
-            <option value="cv2.ROTATE_90_COUNTERCLOCKWISE" ${activeParams.rotFlag === "cv2.ROTATE_90_COUNTERCLOCKWISE" ? "selected" : ""}>${isAr ? "90° عكس عقارب الساعة" : "90° Counter-Clockwise"}</option>
-          </select>
-        </div>
-      `;
-      paramsContainer.style.display = "flex";
-
-      paramsBody.querySelector("#rotate-select").addEventListener("change", (e) => {
-        activeParams.rotFlag = e.target.value;
-        updateCodeFromParams();
-      });
-      return;
-    }
-
-    // Default: hide params if operation has no interactive parameters
-    paramsContainer.style.display = "none";
-  };
-
-  const updateCodeFromParams = () => {
-    const code = generateCode(state.selectedOperationId, activeParams);
-    state.paramsByOperation[state.selectedOperationId] = { ...activeParams };
-    state.modifiedOperationCode[state.selectedOperationId] = true;
-    state.customCodeByOperation[state.selectedOperationId] = code;
-    if (editableCode) editableCode.value = code;
-    if (editableCode) editableCode.readOnly = false;
-    if (btnExperimentCode) btnExperimentCode.hidden = true;
-    if (modifiedPill) modifiedPill.classList.add("is-active");
-    const operation = state.operations.find((item) => item.id === state.selectedOperationId);
-    if (codeSource && operation) {
-      codeSource.textContent = operation.workspaceOperation
-        ? `${t("workspaceToolBadge")} · ${t("modifiedOperationCode")}`
-        : `${operation.academic_source} · ${t("modifiedOperationCode")}`;
-    }
-  };
 
   const draw = () => {
     const isAr = getLanguage() === "ar";
@@ -823,7 +495,6 @@ export function bindLessonUploader(root, notify) {
       if (sourceSummary) sourceSummary.textContent = getLanguage() === "ar" ? "عرض مقتطف المصدر الأصلي" : "Show exact source excerpt";
       if (editableCode) editableCode.value = "";
       if (editableCode) editableCode.readOnly = true;
-      if (btnExperimentCode) btnExperimentCode.hidden = true;
       if (codeSource) codeSource.textContent = getLanguage() === "ar" ? "اختار عملية لعرض الكود" : "Choose an operation to view its source";
       if (codeExplanation) codeExplanation.textContent = getLanguage() === "ar" ? "سيظهر هنا المقتطف الفعلي من ملف المحاضر." : "The exact source excerpt will appear here.";
       if (explanationSteps) explanationSteps.replaceChildren();
@@ -831,18 +502,13 @@ export function bindLessonUploader(root, notify) {
     }
     const source = String(operation.source_code || "");
     if (sourceDetails) sourceDetails.hidden = !source;
-    const customized = state.modifiedOperationCode[operation.id] === true;
     if (sourceSummary) {
       const sourceLabel = getLanguage() === "ar" ? "مقتطف المصدر الأصلي" : "Exact source excerpt";
       sourceSummary.textContent = `${sourceLabel}${operation.academic_source ? ` · ${operation.academic_source}` : ""}`;
     }
     if (codeSource) {
-      const codeLabel = customized
-        ? t("modifiedOperationCode")
-        : (getLanguage() === "ar" ? "عملية مرتبطة بالمصدر" : "Source-backed operation");
-      codeSource.textContent = operation.workspaceOperation
-        ? `${getLanguage() === "ar" ? "أداة مساحة العمل" : "Workspace tool"} · ${customized ? codeLabel : (getLanguage() === "ar" ? "كود OpenCV مولّد" : "Generated OpenCV code")}`
-        : `${operation.academic_source || ""} · ${codeLabel}`;
+      const codeLabel = getLanguage() === "ar" ? "عملية مرتبطة بالمصدر" : "Source-backed operation";
+      codeSource.textContent = `${operation.academic_source || ""} · ${codeLabel}`;
     }
     if (codeExplanation) {
       codeExplanation.textContent = getLanguage() === "ar"
@@ -856,22 +522,12 @@ export function bindLessonUploader(root, notify) {
       explanationSteps.innerHTML = steps.map((step) => `<li>${escapeHTML(step)}</li>`).join("");
     }
 
-    activeParams = { ...(state.paramsByOperation[operation.id] || {}) };
-    const generated = state.customCodeByOperation[operation.id] || generateCode(operation.id, activeParams) || source;
-    const displayedCode = operation.workspaceOperation
-      ? generated
-      : (sessionNumber === "04" && customized ? generated : source);
     if (editableCode) {
-      editableCode.value = displayedCode;
-      editableCode.readOnly = !operation.workspaceOperation && (sessionNumber !== "04" || !customized);
+      editableCode.value = source;
+      editableCode.readOnly = true;
     }
-    if (btnExperimentCode) btnExperimentCode.hidden = operation.workspaceOperation || sessionNumber !== "04" || customized;
     if (codeElement) codeElement.textContent = source;
-    if (modifiedPill) modifiedPill.classList.toggle("is-active", customized);
     if (errorAlert) errorAlert.classList.remove("is-visible");
-
-    renderParamControls(operation.id);
-    state.paramsByOperation[operation.id] = { ...activeParams };
   };
 
   const showCurrentOperation = (animate = false) => {
@@ -1035,47 +691,6 @@ export function bindLessonUploader(root, notify) {
     updateRunState();
   });
 
-  // Editor manual edit tracking
-  editableCode?.addEventListener("input", () => {
-    state.modifiedOperationCode[state.selectedOperationId] = true;
-    state.customCodeByOperation[state.selectedOperationId] = editableCode.value;
-    if (modifiedPill) modifiedPill.classList.add("is-active");
-    if (errorAlert) errorAlert.classList.remove("is-visible");
-    const operation = state.operations.find((item) => item.id === state.selectedOperationId);
-    if (codeSource && operation) {
-      codeSource.textContent = operation.workspaceOperation
-        ? `${t("workspaceToolBadge")} · ${t("modifiedOperationCode")}`
-        : `${operation.academic_source} · ${t("modifiedOperationCode")}`;
-    }
-  });
-
-  btnExperimentCode?.addEventListener("click", () => {
-    const operation = state.operations.find((item) => item.id === state.selectedOperationId);
-    if (!operation || operation.workspaceOperation || sessionNumber !== "04") return;
-    updateCodeFromParams();
-    editableCode?.focus();
-  });
-
-  // Editor keyboard shortcut Ctrl+Enter to run
-  editableCode?.addEventListener("keydown", (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-      e.preventDefault();
-      runButton?.click();
-    }
-  });
-
-  // Reset button
-  btnResetCode?.addEventListener("click", () => {
-    activeParams = {};
-    state.paramsByOperation[state.selectedOperationId] = {};
-    state.modifiedOperationCode[state.selectedOperationId] = false;
-    delete state.customCodeByOperation[state.selectedOperationId];
-    const curOp = state.operations.find((op) => op.id === state.selectedOperationId);
-    showCode(curOp, false);
-    if (errorAlert) errorAlert.classList.remove("is-visible");
-    notify(getLanguage() === "ar" ? "تمت استعادة الكود الأصلي للعملية." : "Reset to default operation code.");
-  });
-
   // Copy button
   btnCopyCode?.addEventListener("click", async () => {
     const text = editableCode?.value || "";
@@ -1098,8 +713,8 @@ export function bindLessonUploader(root, notify) {
       renderOperationCards();
       showCurrentOperation(false);
       status.textContent = getLanguage() === "ar"
-        ? `تم تحميل ${state.operations.filter((item) => !item.workspaceOperation).length} عملية أكاديمية و${workspaceOperations.length} أداة مساحة عمل.`
-        : `${state.operations.filter((item) => !item.workspaceOperation).length} source-backed operations and ${workspaceOperations.length} workspace tools loaded.`;
+        ? `تم تحميل ${state.operations.length} عملية من مصدر السكشن.`
+        : `${state.operations.length} source-backed operations loaded.`;
       updateRunState();
       return;
     }
@@ -1111,7 +726,7 @@ export function bindLessonUploader(root, notify) {
             const payload = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(payload.detail || `HTTP ${response.status}`);
             if (!Array.isArray(payload.operations) || payload.operations.length === 0) throw new Error(`No Session ${sessionNumber} operations are registered.`);
-            state.operations = [...payload.operations, ...workspaceOperations];
+            state.operations = [...payload.operations];
             state.operationsReady = true;
             if (!state.selectedOperationId || !state.operations.some((item) => item.id === state.selectedOperationId)) state.selectedOperationId = state.operations[0].id;
             return state.operations;
@@ -1123,8 +738,8 @@ export function bindLessonUploader(root, notify) {
       renderOperationCards();
       showCurrentOperation(false);
       status.textContent = getLanguage() === "ar"
-        ? `تم تحميل ${state.operations.filter((item) => !item.workspaceOperation).length} عملية أكاديمية و${workspaceOperations.length} أداة مساحة عمل.`
-        : `${state.operations.filter((item) => !item.workspaceOperation).length} source-backed operations and ${workspaceOperations.length} workspace tools loaded.`;
+        ? `تم تحميل ${state.operations.length} عملية من مصدر السكشن.`
+        : `${state.operations.length} source-backed operations loaded.`;
       updateRunState();
     } catch (error) {
       state.operationsReady = false;
@@ -1143,7 +758,6 @@ export function bindLessonUploader(root, notify) {
       return;
     }
     if (!state.selectedOperationId) return;
-    const selectedOperation = state.operations.find((operation) => operation.id === state.selectedOperationId);
     state.loading = true;
     updateRunState();
     const runLabel = root.querySelector("#lesson-run-label");
@@ -1157,16 +771,7 @@ export function bindLessonUploader(root, notify) {
       form.append("file", item.file, item.file.name);
       form.append("operation", state.selectedOperationId);
 
-      const userCode = editableCode?.value?.trim();
-      if (selectedOperation?.workspaceOperation && userCode) {
-        form.append("code", userCode);
-      } else if (sessionNumber === "04" && modifiedPill?.classList.contains("is-active") && userCode) {
-        form.append("code", userCode);
-      }
-
-      const processUrl = selectedOperation?.workspaceOperation
-        ? "/api/workspace/process"
-        : `/api/sessions/${apiSession}/process`;
+      const processUrl = `/api/sessions/${apiSession}/process`;
       const response = await fetch(processUrl, { method: "POST", body: form });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.detail || `HTTP ${response.status}`);

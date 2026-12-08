@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-09 — v0.7.0 — the site now shows only what the course lab sources contain
+
+- Removed the five generated OpenCV workspace tools (Brightness, Contrast, Flip / Mirror, Gaussian Blur, Edge Detection) and their `POST /api/workspace/process` route. They were labelled "not in course source" because they are not part of the instructor files, so they are gone rather than relabelled.
+- Removed the generated-code playground built around them: `backend/services/code_executor.py` (the AST-validated executor), the `code` form field on `POST /api/sessions/04/process`, the interactive parameter sliders that generated modified code, the "Experiment copy" and "Reset" editor controls, and the "Modified" pill.
+- Panel C of a lesson is now a read-only view of the exact instructor excerpt, with Copy and Run. Run always calls the hash-verified session adapter, so nothing but the course operations can be executed from the page.
+- Lab operations are unchanged: Session 04 = 7, Session 05 = 8, Session 06 = 4, all derived from the protected `sec4.py`, `sec5.py` and `sec6.py`, which stay byte-identical to the approved baseline.
+- Tests: 106 -> 92. `tests/test_code_executor.py` and the workspace-endpoint tests were dropped because they only covered the removed feature. New tests assert that the workspace endpoint no longer exists, that Session 04 ignores an edited `code` field and still runs the source adapter, and that the lesson page has no experiment editor or parameter playground. No test covering a lab operation was weakened.
+- Verified locally in headless Chrome: Session 04 lists 7 course-operation cards and no workspace tools, the code panel is read-only, grayscale runs end to end (300x400, one channel), and Sessions 05 and 06 load 8 and 4 operations.
+- Still open for an owner decision: the in-lesson Compare workspace, the paused Compiler Online nav entry with its unused `compiler_worker` scaffold, and the reserved Session 07 placeholder card are not course material either.
+
 ## 2026-11-17 — v0.6.0 — connected Compare, language-state fixes, and reliable local startup
 
 - Connected Compare end-to-end: up to five local images and four independently configured panels, each with its own session, image, operation list, Run request, output, metadata, loading/error state and source excerpt.

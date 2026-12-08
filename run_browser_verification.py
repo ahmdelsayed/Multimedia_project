@@ -136,26 +136,16 @@ def run_tests():
         close_btn.click()
         time.sleep(0.5)
 
-        # Step 8: Edit Code in Panel C and Re-run
-        print("[9] Testing Code Editor editing and safe execution...")
+        # Step 8: Panel C shows the instructor excerpt read-only
+        print("[9] Checking the instructor code panel is read-only...")
         code_textarea = driver.find_element(By.ID, "lesson-editable-code")
-        new_code = current_code.replace("127", "200")
-        driver.execute_script("arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('input'));", code_textarea, new_code)
-        time.sleep(0.5)
-        
-        # Check modified pill
-        modified_pill = driver.find_element(By.ID, "editor-modified-pill")
-        print(f"    Modified pill visible: {modified_pill.is_displayed()}")
-        
-        # Run edited code
-        run_btn.click()
-        time.sleep(1.5)
-        driver.save_screenshot(str(SCREENSHOTS_DIR / "07_code_edited_result.png"))
-        print(f"    Saved: 07_code_edited_result.png (Edited code threshold=200)")
+        print(f"    Read-only: {code_textarea.get_attribute('readonly') is not None}")
+        for removed_id in ("btn-experiment-code", "btn-reset-code", "editor-modified-pill", "operation-params-container"):
+            print(f"    Removed control {removed_id} present: {len(driver.find_elements(By.ID, removed_id)) > 0}")
 
-        # Step 9: Compare Workspace
-        print("[10] Navigating to Compare Workspace (#/compare)...")
-        driver.get("http://127.0.0.1:8000/#/compare")
+        # Step 9: Compare Workspace inside the lesson
+        print("[10] Opening the in-lesson Compare workspace...")
+        driver.execute_script("document.querySelector('.integrated-compare-section').open = true")
         time.sleep(1.5)
         driver.save_screenshot(str(SCREENSHOTS_DIR / "08_compare_workspace.png"))
         print(f"    Saved: 08_compare_workspace.png")

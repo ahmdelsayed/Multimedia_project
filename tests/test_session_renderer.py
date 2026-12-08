@@ -301,7 +301,7 @@ def test_lesson_frontend_still_uses_zero_padded_session_api_routes():
     source = read("frontend/assets/js/lessons.js")
     assert 'String(Number(sessionNumber)).padStart(2, "0")' in source
     assert 'fetch(`/api/sessions/${apiSession}/operations`' in source
-    assert 'const processUrl = selectedOperation?.workspaceOperation' in source
+    assert 'const processUrl = `/api/sessions/${apiSession}/process`;' in source
     assert 'fetch(processUrl, { method: "POST", body: form })' in source
 
 

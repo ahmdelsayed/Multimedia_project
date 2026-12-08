@@ -33,11 +33,12 @@ def test_removed_project_features_have_no_routes_or_assets(client: TestClient):
     for removed_route in ("updates", "about", "team", "admin"):
         assert f"#/{removed_route}" not in page.text
     assert health.status_code == 200
-    assert health.json()["version"] == "0.6.0"
+    assert health.json()["version"] == "0.7.0"
     assert "admin_configured" not in health.json()
     for removed_path in (
         "/api/admin/lessons",
         "/api/admin/sources",
+        "/api/workspace/process",
         "/assets/js/admin.js",
         "/assets/js/updates.js",
     ):
@@ -140,62 +141,41 @@ def test_session04_image_processing_returns_real_png_output(client: TestClient):
     assert result["image_base64"]
 
 
-@pytest.mark.parametrize(
-    ("operation", "code", "expected_operation"),
-    [
-        ("brightness", "adjusted = cv2.convertScaleAbs(image, alpha=1.0, beta=35)", "brightness"),
-        ("contrast", "adjusted = cv2.convertScaleAbs(image, alpha=1.6, beta=0)", "contrast"),
-        ("flip", "flipped = cv2.flip(image, 1)", "flip"),
-        ("gaussian_blur", "blurred = cv2.GaussianBlur(image, (5, 5), 0)", "gaussian_blur_5x5"),
-        (
-            "canny_edge",
-            "gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)\nedges = cv2.Canny(gray, 80, 160)",
-            "canny_80_160",
-        ),
-    ],
-)
-def test_workspace_operation_endpoint_executes_real_opencv_code(
-    client: TestClient, operation: str, code: str, expected_operation: str
-):
-    import cv2
-    import numpy as np
-
-    image = np.zeros((12, 16, 3), dtype=np.uint8)
-    image[2:10, 4:12] = (70, 120, 200)
-    success, encoded = cv2.imencode(".png", image)
-    assert success
-    response = client.post(
-        "/api/workspace/process",
-        files={"file": ("workspace.png", encoded.tobytes(), "image/png")},
-        data={"operation": operation, "code": code},
-    )
-    assert response.status_code == 200
-    result = response.json()
-    assert result["operation"] == expected_operation
-    assert result["academic_source"] == "OpenCV workspace tool"
-    assert result["code_executed"] == code
-    assert result["image_base64"]
-
-
-def test_workspace_operation_endpoint_rejects_unknown_tools_and_unsafe_code(client: TestClient):
+def test_generated_code_workspace_endpoint_is_gone(client: TestClient):
     import cv2
     import numpy as np
 
     success, encoded = cv2.imencode(".png", np.zeros((2, 2, 3), dtype=np.uint8))
     assert success
     file = {"file": ("test.png", encoded.tobytes(), "image/png")}
-    unknown = client.post(
-        "/api/workspace/process",
-        files=file,
-        data={"operation": "not-a-tool", "code": "result = cv2.flip(image, 1)"},
+    assert all(getattr(route, "path", "") != "/api/workspace/process" for route in api.app.routes)
+    for operation, code in (
+        ("brightness", "adjusted = cv2.convertScaleAbs(image, alpha=1.0, beta=35)"),
+        ("canny_edge", "gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)\nedges = cv2.Canny(gray, 80, 160)"),
+    ):
+        response = client.post("/api/workspace/process", files=file, data={"operation": operation, "code": code})
+        assert response.status_code != 200
+
+
+def test_session04_runs_the_source_adapter_and_ignores_edited_code(client: TestClient):
+    import cv2
+    import numpy as np
+
+    image = np.zeros((2, 3, 3), dtype=np.uint8)
+    image[0, 0] = (10, 20, 30)
+    success, encoded = cv2.imencode(".png", image)
+    assert success
+    response = client.post(
+        "/api/sessions/04/process",
+        files={"file": ("test.png", encoded.tobytes(), "image/png")},
+        data={"operation": "grayscale", "code": "flipped = cv2.flip(image, 1)"},
     )
-    unsafe = client.post(
-        "/api/workspace/process",
-        files=file,
-        data={"operation": "brightness", "code": "import os"},
-    )
-    assert unknown.status_code == 422
-    assert unsafe.status_code == 422
+    assert response.status_code == 200
+    result = response.json()
+    assert result["academic_source"] == "sec4.py:28"
+    assert result["output"]["channels"] == 1
+    assert "code_executed" not in result
+    assert result["image_base64"]
 
 
 def test_session04_rejects_unknown_operation_and_invalid_image(client: TestClient):

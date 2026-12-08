@@ -15,7 +15,6 @@ from starlette.concurrency import run_in_threadpool
 from backend.services.session04_adapter import OPERATIONS as SESSION04_OPERATIONS, process_session04_image
 from backend.services.session05_adapter import OPERATIONS as SESSION05_OPERATIONS, process_session05_image
 from backend.services.session06_adapter import OPERATIONS as SESSION06_OPERATIONS, process_session06_image
-from backend.services.code_executor import parse_and_execute_code
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 FRONTEND_DIR = PROJECT_ROOT / "frontend"
@@ -26,7 +25,6 @@ DB_PATH = DATA_DIR / "multimedia_lab.sqlite3"
 
 MAX_IMAGE_BYTES = 12_000_000
 ALLOWED_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
-WORKSPACE_OPERATION_IDS = {"brightness", "contrast", "flip", "gaussian_blur", "canny_edge"}
 
 # Locked hashes for the instructor-approved academic source files confirmed by
 # the approved baseline. Runtime seeding verifies against these values, not against
@@ -72,7 +70,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Multimedia Lab API",
-    version="0.6.0",
+    version="0.7.0",
     description="Local-first Multimedia learning platform with source-backed Session 04, 05, and 06 processing.",
     lifespan=lifespan,
 )
@@ -206,7 +204,7 @@ def init_database() -> None:
 
 @app.get("/api/health")
 def health() -> dict[str, Any]:
-    return {"status": "ok", "service": "multimedia-lab-api", "version": "0.6.0"}
+    return {"status": "ok", "service": "multimedia-lab-api", "version": "0.7.0"}
 
 
 SOURCE_SPANS: dict[int, dict[str, tuple[int, int]]] = {
@@ -257,9 +255,8 @@ def session04_operations() -> dict[str, Any]:
 async def process_session04(
     file: UploadFile = File(...),
     operation: str = Form(...),
-    code: str | None = Form(default=None),
 ) -> dict[str, Any]:
-    """Run one source-backed Session 04 operation via a separate adapter or safe code executor."""
+    """Run one source-backed Session 04 operation through its verified adapter."""
     require_approved_academic_source("sec4.py")
     original_name = Path(file.filename or "").name
     if not original_name or Path(original_name).suffix.lower() not in ALLOWED_IMAGE_SUFFIXES:
@@ -270,41 +267,12 @@ async def process_session04(
     if len(raw) > MAX_IMAGE_BYTES:
         raise HTTPException(status_code=413, detail="Image exceeds the 12 MB upload limit.")
     try:
-        if code and code.strip():
-            return await run_in_threadpool(parse_and_execute_code, raw, code, operation)
         return await run_in_threadpool(process_session04_image, raw, operation)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
         # Keep internal paths and tracebacks out of the student response.
         raise HTTPException(status_code=500, detail="Image processing failed. Check the image and try again.") from exc
-
-
-@app.post("/api/workspace/process")
-async def process_workspace_operation(
-    file: UploadFile = File(...),
-    operation: str = Form(...),
-    code: str = Form(...),
-) -> dict[str, Any]:
-    """Run a constrained OpenCV workspace operation using generated or edited code."""
-    if operation not in WORKSPACE_OPERATION_IDS:
-        raise HTTPException(status_code=422, detail="Unsupported workspace operation.")
-    original_name = Path(file.filename or "").name
-    if not original_name or Path(original_name).suffix.lower() not in ALLOWED_IMAGE_SUFFIXES:
-        raise HTTPException(status_code=415, detail="Upload a PNG, JPG, JPEG, or WEBP image.")
-    raw = await file.read(MAX_IMAGE_BYTES + 1)
-    if not raw:
-        raise HTTPException(status_code=400, detail="The uploaded image is empty.")
-    if len(raw) > MAX_IMAGE_BYTES:
-        raise HTTPException(status_code=413, detail="Image exceeds the 12 MB upload limit.")
-    try:
-        result = await run_in_threadpool(parse_and_execute_code, raw, code, operation)
-        result["academic_source"] = "OpenCV workspace tool"
-        return result
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail="Workspace processing failed. Check the image and try again.") from exc
 
 
 @app.get("/api/sessions/05/operations")

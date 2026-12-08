@@ -11,9 +11,9 @@ def test_lesson_frontend_uses_zero_padded_session_api_routes():
     source = read("frontend/assets/js/lessons.js")
     assert 'String(Number(sessionNumber)).padStart(2, "0")' in source
     assert 'fetch(`/api/sessions/${apiSession}/operations`' in source
-    assert 'const processUrl = selectedOperation?.workspaceOperation' in source
+    assert 'const processUrl = `/api/sessions/${apiSession}/process`;' in source
     assert 'fetch(processUrl, { method: "POST", body: form })' in source
-    assert '"/api/workspace/process"' in source
+    assert "/api/workspace/process" not in source
 
 
 def test_lesson_workspace_keeps_files_and_result_outside_replaced_dom():
@@ -30,16 +30,32 @@ def test_lesson_ui_renders_real_source_excerpt_and_run_control():
     assert 'operation.source_code' in source
     assert 'class="operation-source-details"' in source
     assert "codeElement.textContent = source" in source
-    assert "codeElement.textContent = generated" not in source
-    assert 'id="btn-experiment-code"' in source
-    assert '(sessionNumber === "04" && customized ? generated : source)' in source
+    assert 'id="lesson-editable-code" class="code-textarea" spellcheck="false" readonly' in source
+    assert "editableCode.readOnly = true;" in source
     assert 'id="lesson-run"' in source
     assert "new FormData()" in source
 
 
-def test_hidden_experiment_button_stays_hidden_despite_button_display_styles():
+def test_lesson_page_has_no_experiment_editor_or_parameter_playground():
+    lessons = read("frontend/assets/js/lessons.js")
+    localization = read("frontend/assets/js/localization.js")
     styles = read("frontend/assets/css/components.css")
-    assert ".editor-tool-btn[hidden] { display: none; }" in styles
+    for removed in (
+        "btn-experiment-code",
+        "btn-reset-code",
+        "editor-modified-pill",
+        "operation-params-container",
+        "params-controls-body",
+        "generateCode",
+        "renderParamControls",
+        "modifiedOperationCode",
+        "workspaceToolBadge",
+        "workspaceTools",
+        'form.append("code"',
+    ):
+        assert removed not in lessons
+        assert removed not in localization
+        assert removed not in styles
 
 
 def test_operations_render_bilingual_explanation_steps():
@@ -53,17 +69,15 @@ def test_operations_render_bilingual_explanation_steps():
         assert '"explanation_steps_ar"' in adapter
 
 
-def test_operation_picker_uses_accessible_cards_and_real_parameterized_tools():
+def test_operation_picker_shows_only_course_operations_as_accessible_cards():
     source = read("frontend/assets/js/lessons.js")
     assert 'id="lesson-operation-cards"' in source
     assert 'class="operation-card${selected ? " is-selected" : ""}"' in source
     assert 'aria-pressed="${selected}"' in source
     assert '<select id="lesson-operation"' not in source
-    for operation in ("brightness", "contrast", "flip", "gaussian_blur", "canny_edge"):
-        assert f'id: "{operation}"' in source
-    assert "cv2.convertScaleAbs" in source
-    assert "cv2.GaussianBlur" in source
-    assert "cv2.Canny" in source
+    assert "state.operations = [...payload.operations];" in source
+    for removed_tool in ("brightness", "contrast", "gaussian_blur", "canny_edge", "cv2.convertScaleAbs", "cv2.GaussianBlur", "cv2.Canny", "cv2.flip"):
+        assert removed_tool not in source
 
 
 def test_lesson_library_shows_four_cards_on_desktop_and_adapts_to_smaller_screens():
