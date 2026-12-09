@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.18.0
+
+- The lab editor's numpy, cv2 and matplotlib/plt names are now allowlists instead of blocklists. Only the names the four sessions and their student tasks use, plus a curated set of ordinary array maths, image operations and plotting calls, reach the real modules; anything else raises a clear "not available in the lab editor" error. This closes the `numpy.ctypeslib` route to ctypes, and with it the way out of the sandbox that did not need a forbidden import.
+- matplotlib and pyplot are wrapped the same way, so `matplotlib.cbook`, `matplotlib.image` and friends are no longer reachable, and `plt.show` and `plt.imread` are answered by the wrapper rather than by patching the real module.
+- The child process now sets `RLIMIT_NPROC` (64) and `RLIMIT_CORE` (0) on top of the existing address-space, CPU, file-size and descriptor ceilings.
+- The execute endpoint allows 10 editor runs per caller per minute and answers 429 with a `Retry-After` header beyond that, so the metered container cannot be turned into a free compute service.
+- Every operation, output and instructor file is unchanged; `sec4.py`, `sec5.py`, `sec6.py`, `sec7.py` and `app.py` stay byte-identical.
+- Tests: 111 -> 114. Added allowlist escape cases (ctypeslib, f2py, memmap, numpy.lib, matplotlib.cbook, cv2.FileStorage), a case that keeps every course call working, and the rate-limit contract.
+
+
 ## v0.17.0
 
 - A phone photo no longer takes the site down. The Session 06 colour maths is the instructor's float64 code and needs about 135 MB per megapixel, so a 12 MP photo asked for 1.8 GB inside a 1 GB container and the service was killed mid-request (HTTP 502, then a restart). Uploads are now capped to 1600 px on the longest side before the maths runs: the same 12 MP photo peaks at 551 MB and finishes in 1.1 s. The formulas, the four operations and their results are untouched, and a normal image is never resized.

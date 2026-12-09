@@ -52,6 +52,9 @@ MAX_EDITOR_SIDE = 1200
 # four ink-separation panels; 4 s killed it before the wall-clock limit could.
 CPU_SECONDS = 8
 FILE_SIZE_LIMIT = 8 * 1024 * 1024
+# A student script has no reason to fork, and a fork bomb has no way to reach a
+# shell because os and subprocess are stubs. This ceiling is the backstop.
+PROCESS_LIMIT = 64
 
 
 def _apply_limits() -> None:
@@ -62,6 +65,8 @@ def _apply_limits() -> None:
         resource.setrlimit(resource.RLIMIT_CPU, (CPU_SECONDS, CPU_SECONDS + 1))
         resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
         resource.setrlimit(resource.RLIMIT_FSIZE, (FILE_SIZE_LIMIT, FILE_SIZE_LIMIT))
+        resource.setrlimit(resource.RLIMIT_NPROC, (PROCESS_LIMIT, PROCESS_LIMIT))
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     except Exception:  # pragma: no cover - best effort on non-POSIX platforms
         pass
 
@@ -88,38 +93,151 @@ class CapturedOutput(io.StringIO):
         return super().write(text)
 
 
-def _build_numpy(module):
-    """Wrap numpy so the file-reading entry points stay closed."""
-    blocked = {
-        "fromfile",
-        "load",
-        "loadtxt",
-        "genfromtxt",
-        "memmap",
-        "save",
-        "savez",
-        "savez_compressed",
-        "savetxt",
-        "fromregex",
-        "DataSource",
-    }
+# The names the four course sessions and their student tasks use, plus a curated
+# set of pure array maths a student may reasonably reach for while editing. This
+# is an allowlist on purpose: anything else - ctypeslib, f2py, memmap, load,
+# save, testing, distutils, lib - never reaches the real module.
+NUMPY_ALLOWED = {
+    # used by sec4.py - sec7.py and the operation excerpts
+    "array", "digitize", "linspace", "maximum", "round", "tile", "uint8",
+    "vectorize", "zeros",
+    # pure array maths
+    "abs", "absolute", "add", "all", "allclose", "amax", "amin", "any", "arange",
+    "argmax", "argmin", "argsort", "argwhere", "array_equal", "asarray",
+    "ascontiguousarray", "atleast_1d", "atleast_2d", "average", "bincount",
+    "block", "bool_", "broadcast_to", "ceil", "clip", "column_stack",
+    "concatenate", "copy", "cos", "count_nonzero", "cross", "cumprod", "cumsum",
+    "deg2rad", "diag", "diff", "divide", "dot", "dstack", "dtype", "e", "einsum",
+    "empty", "equal", "exp", "expand_dims", "eye", "fabs", "flip", "float16",
+    "float32", "float64", "floor", "fmax", "fmin", "full", "gradient", "greater",
+    "histogram", "histogram2d", "hstack", "hypot", "identity", "imag", "inf",
+    "int8", "int16", "int32", "int64", "intp", "isclose", "isfinite", "isinf",
+    "isnan", "issubdtype", "log", "log10", "log2", "logical_and", "logical_not",
+    "logical_or", "matmul", "max", "mean", "median", "meshgrid", "min", "minimum",
+    "mod", "moveaxis", "multiply", "nan", "nanmax", "nanmean", "nanmin",
+    "ndarray", "negative", "newaxis", "nonzero", "ones", "ones_like", "outer",
+    "pad", "percentile", "pi", "power", "prod", "ptp", "rad2deg", "ravel", "real",
+    "repeat", "reshape", "roll", "row_stack", "searchsorted", "sign", "sin",
+    "sinh", "sort", "split", "sqrt", "square", "squeeze", "stack", "std",
+    "subtract", "sum", "swapaxes", "take", "tan", "tanh", "trace", "transpose",
+    "tril", "triu", "uint16", "uint32", "uint64", "unique", "var", "vstack",
+    "where", "zeros_like",
+}
 
-    class NumpyProxy:
-        def __getattr__(self, name):
-            if name in blocked:
-                raise PermissionError(f"numpy.{name} is not available in the lab editor.")
+# Same rule for cv2: the course names, a curated set of image operations, and
+# upper-case integer constants. File, video, window and serialisation entry
+# points are handled by explicit methods below and never fall through.
+CV2_ALLOWED = {
+    # used by sec4.py - sec7.py
+    "calcHist", "circle", "cvtColor", "imread", "merge", "resize", "rotate",
+    "split", "threshold",
+    # image operations a student may reach for
+    "absdiff", "adaptiveThreshold", "add", "addWeighted", "applyColorMap",
+    "approxPolyDP", "arcLength", "bilateralFilter", "bitwise_and", "bitwise_not",
+    "bitwise_or", "bitwise_xor", "blur", "boundingRect", "boxFilter", "Canny",
+    "calcBackProject", "compare", "contourArea", "convertScaleAbs", "convexHull",
+    "copyMakeBorder", "cornerHarris", "countNonZero", "divide", "dilate",
+    "drawContours", "ellipse", "ellipse2Poly", "equalizeHist", "erode",
+    "extractChannel", "fillConvexPoly", "fillPoly", "filter2D", "findContours",
+    "fitLine", "flip", "GaussianBlur", "getPerspectiveTransform",
+    "getRotationMatrix2D", "getStructuringElement", "getTextSize", "hconcat",
+    "HoughCircles", "HoughLines", "HoughLinesP", "HuMoments", "imdecode",
+    "imencode", "inRange", "insertChannel", "isContourConvex", "kmeans",
+    "Laplacian", "line", "log", "LUT", "magnitude", "matchTemplate", "matmul",
+    "mean", "meanStdDev", "medianBlur", "minAreaRect", "minMaxLoc", "mixChannels",
+    "morphologyEx", "multiply", "norm", "normalize", "phase", "polylines", "pow",
+    "putText", "rectangle", "reduce", "repeat", "scaleAdd", "Scharr",
+    "sepFilter2D", "setRNGSeed", "Sobel", "sort", "sortIdx", "sqrBoxFilter",
+    "sqrt", "subtract", "transpose", "vconcat", "warpAffine", "warpPerspective",
+    # windows: the real window calls never run, these answer harmlessly
+    "namedWindow", "waitKey", "destroyAllWindows", "destroyWindow",
+}
+
+PYPLOT_ALLOWED = {
+    # used by sec4.py - sec7.py
+    "axis", "figure", "hist", "imshow", "plot", "show", "subplot", "subplots",
+    "suptitle", "tight_layout", "title", "xlabel", "xlim", "ylabel",
+    # ordinary plotting a student may add
+    "bar", "clf", "close", "cm", "colorbar", "figtext", "gca", "gcf", "grid",
+    "legend", "subplots_adjust", "text", "xticks", "yticks", "ylim",
+}
+
+MATPLOTLIB_ALLOWED = {"pyplot", "use"}
+
+
+class _AllowlistProxy:
+    """Expose only named attributes of a real module; nothing else is reachable."""
+
+    def __init__(self, module, allowed, label, allow_constants=False):
+        object.__setattr__(self, "_module", module)
+        object.__setattr__(self, "_allowed", frozenset(allowed))
+        object.__setattr__(self, "_label", label)
+        object.__setattr__(self, "_allow_constants", allow_constants)
+
+    def __getattr__(self, name):
+        label = object.__getattribute__(self, "_label")
+        if name.startswith("_"):
+            raise AttributeError(f"{label}.{name} is not available in the lab editor.")
+        allowed = object.__getattribute__(self, "_allowed")
+        module = object.__getattribute__(self, "_module")
+        if name in allowed:
             return getattr(module, name)
+        if object.__getattribute__(self, "_allow_constants"):
+            value = getattr(module, name, None)
+            if isinstance(value, (int, float, str, tuple)) and not callable(value):
+                return value
+        raise AttributeError(
+            f"{label}.{name} is not available in the lab editor. "
+            "Only the names the course sessions use are exposed."
+        )
 
-    return NumpyProxy()
+    def __dir__(self):
+        return sorted(object.__getattribute__(self, "_allowed"))
+
+
+def _build_numpy(module):
+    """Wrap numpy so only the allowed array names are reachable."""
+    return _AllowlistProxy(module, NUMPY_ALLOWED, "numpy")
+
+
+def _build_pyplot(module, captured):
+    """Wrap pyplot so only the allowed plotting names are reachable."""
+
+    class PyplotProxy(_AllowlistProxy):
+        def show(self, *_args, **_kwargs):
+            figure = module.gcf()
+            buffer = io.BytesIO()
+            figure.savefig(buffer, format="png", bbox_inches="tight", dpi=110)
+            captured["image"] = ("matplotlib", buffer.getvalue())
+            module.close(figure)
+
+        def imread(self, *_args, **_kwargs):
+            raise PermissionError(
+                "Reading image files is not allowed in the lab editor. The uploaded image is available as img."
+            )
+
+        def savefig(self, *_args, **_kwargs):
+            raise PermissionError("Writing files is not allowed in the lab editor.")
+
+    return PyplotProxy(module, PYPLOT_ALLOWED, "plt")
+
+
+def _build_matplotlib(module, pyplot_proxy):
+    """Wrap matplotlib so only pyplot (already wrapped) and use are reachable."""
+
+    class MatplotlibProxy(_AllowlistProxy):
+        def __getattr__(self, name):
+            if name == "pyplot":
+                return pyplot_proxy
+            return super().__getattr__(name)
+
+    return MatplotlibProxy(module, MATPLOTLIB_ALLOWED, "matplotlib")
 
 
 def _build_cv2(module, image):
-    """Wrap cv2 so file and window calls never reach the real filesystem."""
+    """Wrap cv2 so only the allowed image names are reachable."""
 
-    class CV2Proxy:
-        def __getattr__(self, name):
-            return getattr(module, name)
-
+    class CV2Proxy(_AllowlistProxy):
         def imread(self, *_args, **_kwargs):
             if image is None:
                 raise FileNotFoundError("No image was uploaded for this run.")
@@ -150,7 +268,7 @@ def _build_cv2(module, image):
         def destroyWindow(self, *_args, **_kwargs):
             return None
 
-    return CV2Proxy()
+    return CV2Proxy(module, CV2_ALLOWED, "cv2", allow_constants=True)
 
 
 def _build_os_stub():
@@ -394,20 +512,8 @@ def main() -> int:
     cv2 = _build_cv2(_cv2, image)
     np_sandboxed = _build_numpy(np)
     os_stub = _build_os_stub()
-
-    def _show(*_args, **_kwargs):
-        figure = plt.gcf()
-        buffer = io.BytesIO()
-        figure.savefig(buffer, format="png", bbox_inches="tight", dpi=110)
-        captured["image"] = ("matplotlib", buffer.getvalue())
-        plt.close(figure)
-
-    plt.show = _show  # type: ignore[assignment]
-
-    def _blocked_pyplot_file(*_args, **_kwargs):
-        raise PermissionError("Reading image files is not allowed in the lab editor. The uploaded image is available as img.")
-
-    plt.imread = _blocked_pyplot_file  # type: ignore[assignment]
+    plt_sandboxed = _build_pyplot(plt, captured)
+    matplotlib_sandboxed = _build_matplotlib(matplotlib, plt_sandboxed)
 
     def _restricted_import(name, _globals=None, _locals=None, fromlist=(), level=0):
         root = name.split(".")[0]
@@ -419,8 +525,14 @@ def main() -> int:
             return cv2
         if root == "numpy":
             return np_sandboxed
-        if root == "matplotlib" and name not in {"matplotlib", "matplotlib.pyplot"}:
-            raise ImportError(f"import of '{name}' is not allowed in the lab editor.")
+        if root == "matplotlib":
+            if name not in {"matplotlib", "matplotlib.pyplot"}:
+                raise ImportError(f"import of '{name}' is not allowed in the lab editor.")
+            if name == "matplotlib":
+                return matplotlib_sandboxed
+            # `import matplotlib.pyplot as plt` asks for the parent module and then
+            # reads `.pyplot` from it; `from matplotlib.pyplot import x` wants the leaf.
+            return plt_sandboxed if fromlist else matplotlib_sandboxed
         return builtins_import(name, _globals, _locals, fromlist, level)
 
     safe_builtins = {
@@ -484,8 +596,8 @@ def main() -> int:
         "cv2": cv2,
         "np": np_sandboxed,
         "numpy": np_sandboxed,
-        "plt": plt,
-        "matplotlib": matplotlib,
+        "plt": plt_sandboxed,
+        "matplotlib": matplotlib_sandboxed,
         "os": os_stub,
     }
     if image is not None:

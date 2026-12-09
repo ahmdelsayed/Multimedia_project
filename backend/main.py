@@ -5,6 +5,7 @@ import hashlib
 import re
 import sqlite3
 import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -399,15 +400,52 @@ async def process_session07(
 SESSION_SOURCE_FILES = {4: "sec4.py", 5: "sec5.py", 6: "sec6.py", 7: "sec7.py"}
 EXECUTION_SLOTS = threading.BoundedSemaphore(2)
 EXECUTION_TIMEOUT_SECONDS = 12.0
+# A student cannot usefully run the editor more than a few times a minute, and the
+# endpoint spends real CPU on a metered container, so each caller gets a small
+# allowance instead of an unlimited one.
+EXECUTE_RATE_LIMIT = 10
+EXECUTE_RATE_WINDOW_SECONDS = 60.0
+_execute_rate_lock = threading.Lock()
+_execute_rate_hits: dict[str, list[float]] = {}
+
+
+def _caller_key(request: Request) -> str:
+    """Identify the caller behind the platform proxy, not the proxy itself."""
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        return forwarded.split(",")[-1].strip() or "unknown"
+    return request.client.host if request.client else "unknown"
+
+
+def check_execute_rate_limit(request: Request) -> None:
+    """Allow EXECUTE_RATE_LIMIT editor runs per caller per minute."""
+    now = time.monotonic()
+    key = _caller_key(request)
+    with _execute_rate_lock:
+        if len(_execute_rate_hits) > 512:
+            for stale in [name for name, hits in _execute_rate_hits.items() if not hits or now - hits[-1] > EXECUTE_RATE_WINDOW_SECONDS]:
+                _execute_rate_hits.pop(stale, None)
+        hits = [moment for moment in _execute_rate_hits.get(key, []) if now - moment < EXECUTE_RATE_WINDOW_SECONDS]
+        if len(hits) >= EXECUTE_RATE_LIMIT:
+            wait = max(1, int(EXECUTE_RATE_WINDOW_SECONDS - (now - hits[0])) + 1)
+            raise HTTPException(
+                status_code=429,
+                detail=f"The lab editor allows {EXECUTE_RATE_LIMIT} runs a minute. Try again in {wait} s.",
+                headers={"Retry-After": str(wait)},
+            )
+        hits.append(now)
+        _execute_rate_hits[key] = hits
 
 
 @app.post("/api/sessions/{session_number}/execute")
 async def execute_session_code(
+    request: Request,
     session_number: int,
     code: str = Form(...),
     file: UploadFile | None = File(default=None),
 ) -> dict[str, Any]:
     """Run whatever the student has written in the lab editor for one session."""
+    check_execute_rate_limit(request)
     if session_number not in SESSION_SOURCE_FILES:
         raise HTTPException(status_code=404, detail="Unknown session.")
     require_approved_academic_source(SESSION_SOURCE_FILES[session_number])

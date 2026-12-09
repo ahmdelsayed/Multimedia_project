@@ -10,6 +10,7 @@ import backend.main as api
 
 @pytest.fixture()
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    api._execute_rate_hits.clear()
     import shutil
 
     source_root = Path(api.__file__).resolve().parents[1]
@@ -820,4 +821,21 @@ def test_session06_applies_the_photo_exif_orientation(client: TestClient):
     assert payload["original"]["width"] == 20
     assert payload["original"]["height"] == 40
     assert payload["output"]["shape"] == [40, 20, 3]
+
+def test_execute_endpoint_rate_limits_one_caller(client: TestClient, monkeypatch: pytest.MonkeyPatch):
+    _, source = _session06_test_image()
+    monkeypatch.setattr(api, "EXECUTE_RATE_LIMIT", 2)
+    api._execute_rate_hits.clear()
+    statuses = []
+    for _ in range(3):
+        response = client.post(
+            "/api/sessions/06/execute",
+            files={"file": ("color-test.png", source, "image/png")},
+            data={"code": "print('ok')"},
+        )
+        statuses.append(response.status_code)
+    assert statuses == [200, 200, 429]
+    assert "runs a minute" in response.json()["detail"]
+    assert response.headers.get("retry-after")
+    api._execute_rate_hits.clear()
 

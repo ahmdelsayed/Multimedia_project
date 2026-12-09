@@ -32,6 +32,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(api, "SOURCE_DIR", source_dir)
     monkeypatch.setattr(api, "DB_PATH", data_dir / "test.sqlite3")
     api.init_database()
+    api._execute_rate_hits.clear()
     with TestClient(api.app) as test_client:
         yield test_client
 
@@ -188,4 +189,41 @@ def test_editor_scales_a_large_photo_and_says_so():
     assert result["image_scale"]["scaled"] is True
     assert result["image_scale"]["working_width"] == 1200
     assert "(180, 1200, 3)" in result["stdout"]
+
+def test_editor_allowlist_closes_native_escapes(image_bytes: bytes):
+    cases = [
+        ("import numpy as np\nnp.ctypeslib.load_library('c', '.')\n", "ctypeslib"),
+        ("import numpy as np\nprint(np.f2py)\n", "f2py"),
+        ("import numpy as np\nnp.memmap('x')\n", "memmap"),
+        ("import numpy as np\nnp.lib\n", "numpy.lib"),
+        ("import matplotlib\nprint(matplotlib.cbook)\n", "cbook"),
+        ("import cv2\ncv2.FileStorage('/etc/passwd', cv2.FILE_STORAGE_READ)\n", "Reading files"),
+    ]
+    for code, expected in cases:
+        result = run_student_code(code, image_bytes)
+        assert result["ok"] is False, code
+        message = (result["error"] or {}).get("message", "")
+        assert expected in message, (code, message)
+
+
+def test_editor_allowlist_keeps_every_course_call(image_bytes: bytes):
+    code = (
+        "import numpy as np\n"
+        "import cv2\n"
+        "import matplotlib.pyplot as plt\n"
+        "gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)\n"
+        "bins = np.linspace(0, gray.max(), 4)\n"
+        "print(gray.shape, np.digitize([10, 200], bins).tolist(), cv2.THRESH_BINARY)\n"
+        "fig, ax = plt.subplots(1, 1, figsize=(4, 3))\n"
+        "ax.imshow(gray, cmap='gray')\n"
+        "ax.set_title('gray')\n"
+        "ax.axis('off')\n"
+        "plt.suptitle('test')\n"
+        "plt.tight_layout()\n"
+        "plt.show()\n"
+    )
+    result = run_student_code(code, image_bytes, "test_sample.png")
+    assert result["ok"] is True, result["error"]
+    assert "(300, 400)" in result["stdout"]
+    assert result["image_base64"]
 
