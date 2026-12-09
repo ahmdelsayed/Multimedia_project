@@ -1366,6 +1366,7 @@ html[dir="rtl"] .shell-back svg { transform: none; }
 .panel-expand-actions { display: inline-flex; align-items: center; gap: 8px; }
 .panel-expand-view {
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   flex: 1;
   place-items: center;
   min-height: 0;
@@ -1440,7 +1441,7 @@ html[dir="rtl"] .grid-split-toggle[data-collapse="rail"] svg { transform: scaleX
 /* The session shell owns the viewport height: the page ends with it, so there
    is no dead band under the panels on any screen. */
 .main-shell:has(.lesson-shell) { padding-bottom: 0; }
-.content-area:has(.lesson-shell) { min-height: 0; padding-bottom: 14px; }
+.content-area:has(.lesson-shell) { min-height: 0; padding-bottom: 0; }
 @media (max-width: 820px) {
   .lesson-shell { min-height: 0; }
   .shell-grid { min-height: 0; }
