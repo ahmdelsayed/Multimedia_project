@@ -1,6 +1,6 @@
 # AI coding instructions — Multimedia Lab
 
-> **Current state (v0.14.0, 2026-12-09):** the site serves four practical sessions, grounded in `sec4.py`, `sec5.py`, `sec6.py` and `sec7.py`. Panel C of every lesson is a Visual Studio Code style editor whose code the student can edit and run through a sandboxed endpoint, while an unedited Run still uses the hash-verified session adapter. The generated OpenCV workspace tools, the in-lesson Compare workspace and Compiler Online (with `compiler_worker/`, `sandbox_worker.py` and `docker-compose.yml`) remain removed. Any mention of them below is a record of the earlier v0.6.0 build.
+> **Current state (v0.15.0, 2026-12-09):** the site serves four practical sessions, grounded in `sec4.py`, `sec5.py`, `sec6.py` and `sec7.py`. Panel C of every lesson is a Visual Studio Code style editor whose code the student can edit and run through a sandboxed endpoint, while an unedited Run still uses the hash-verified session adapter. The generated OpenCV workspace tools, the in-lesson Compare workspace and Compiler Online (with `compiler_worker/`, `sandbox_worker.py` and `docker-compose.yml`) remain removed. Any mention of them below is a record of the earlier v0.6.0 build.
 
 Read `docs/PROJECT_SPECIFICATION.md`, `docs/ARCHITECTURE.md`, `docs/INTEGRATION_MAP.md`, `docs/SOURCE_CODE_INTEGRITY.md`, `docs/DEVELOPMENT_STATUS.md`, and `docs/MISSING_FEATURE_AUDIT.md` before changing the project.
 
