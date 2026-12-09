@@ -203,10 +203,10 @@ function lessonCard(lesson, compact = false) {
   return `<a class="lesson-card${compact ? " lesson-card-compact" : ""}" href="#/lesson/${encodeURIComponent(lesson.id)}" aria-label="${t("openLesson")}: ${title}">
     <div class="lesson-visual">${sessionVisual(lesson)}</div>
     <div class="lesson-card-body">
-      <div class="lesson-card-top"><span class="lesson-number">${escapeHTML(lesson.learningLabel || `L${lesson.number}`)}</span><span class="lesson-state"><i class="status-dot status-dot-warn"></i>${t("sourceFileFound")}</span></div>
+      <div class="lesson-card-top"><span class="lesson-meta">Session ${lesson.number}</span><span class="lesson-state"><i class="status-dot status-dot-warn"></i>${t("sourceFileFound")}</span></div>
       <h3>${title}</h3>
       <p>${description}</p>
-      <div class="lesson-card-bottom"><span class="lesson-meta">Session ${lesson.number} · ${escapeHTML(lesson.file || "")}</span><span class="circle-arrow">${icon("arrow")}</span></div>
+      <div class="lesson-card-bottom"><span class="lesson-meta">${escapeHTML(lesson.file || "")}</span><span class="circle-arrow">${icon("arrow")}</span></div>
     </div>
   </a>`;
 }
@@ -247,7 +247,7 @@ export function renderHome() {
   <section class="flow-section">
     <div class="section-head"><div><h2>${t("howItWorksTitle")}</h2><p>${t("howItWorksSubtitle")}</p></div></div>
     <ol class="flow-track">${flow
-      .map((step, index) => `<li class="flow-step"><span class="flow-index">0${index + 1}</span><span class="flow-icon">${icon(step.icon)}</span><strong>${step.title}</strong><p>${step.description}</p></li>`)
+      .map((step, index) => `<li class="flow-step"><span class="flow-icon">${icon(step.icon)}</span><strong>${step.title}</strong><p>${step.description}</p></li>`)
       .join("")}</ol>
   </section>`;
 }
@@ -266,181 +266,148 @@ export function renderLessonDetail(lessonId) {
   const hasProcessing = lesson.sourcePresent;
   const isAr = getLanguage() === "ar";
 
-  const processingIntro = sessionNumber === "04"
-    ? (isAr
-      ? "ارفع صورة، اختار عملية من كود المحاضر، وبعدها اضغط تنفيذ العملية لعرض النتيجة الفعلية."
-      : "Upload an image, choose an operation from the instructor source, then press Run operation to see the real result.")
-    : sessionNumber === "05"
-      ? (isAr
-        ? "ارفع صورة، اختار طريقة حساب المدرج من كود المحاضر، ثم اضغط تنفيذ العملية لعرض الرسم والبيانات."
-        : "Upload an image, choose a histogram method from the instructor source, then run it to view the chart and data.")
-      : sessionNumber === "06"
-        ? (isAr
-          ? "ارفع صورة واختار تحويل CMY أو CMYK أو إعادة بناء RGB أو تحويل بكسل واحد باستخدام دالة المحاضر الأصلية."
-          : "Upload an image and choose CMY, CMYK, RGB reconstruction, or single-pixel conversion using the instructor source.")
-        : (isAr
-          ? "ارفع صورة، اختار العملية المتاحة من السكشن، ثم اضغط تنفيذ العملية لعرض النتيجة."
-          : "Upload an image, choose an available operation, then press Run operation to see the result.");
+  const fileLabel = escapeHTML(lesson.file || `sec${Number(sessionNumber)}.py`);
+  const labels = {
+    addImage: isAr ? "أضف صورة" : "Add an image",
+    addHint: isAr ? "PNG · JPG · WEBP · حتى 5 صور" : "PNG · JPG · WEBP · up to 5 images",
+    image: isAr ? "الصورة" : "IMAGE",
+    imagePlaceholder: isAr ? "ارفع صورة أولًا" : "Upload an image first",
+    operations: isAr ? "العمليات" : "OPERATIONS",
+    loading: isAr ? "جارٍ تحميل العمليات..." : "Loading operations…",
+    original: isAr ? "الصورة الأصلية" : "Original",
+    processed: isAr ? "الناتج" : "Output",
+    source: isAr ? "المصدر" : "Source",
+    awaiting: isAr ? "بانتظار التنفيذ" : "Awaiting run",
+    uploadFirst: isAr ? "ارفع صورة لبدء العمل" : "Upload an image to start",
+    runFirst: isAr ? "شغّل عملية لعرض الناتج" : "Run an operation to see the output",
+    code: isAr ? "كود المحاضر" : "Instructor code",
+    copy: isAr ? "نسخ" : "Copy",
+    copyTitle: isAr ? "نسخ الكود" : "Copy code",
+    zoomOriginal: isAr ? "تكبير الصورة الأصلية" : "Zoom original image",
+    zoomProcessed: isAr ? "تكبير الناتج" : "Zoom processed image",
+    zoom: isAr ? "تكبير" : "Zoom",
+    back: isAr ? "كل الجلسات" : "All sessions",
+    size: isAr ? "الأبعاد" : "Size",
+    file: isAr ? "الملف" : "File",
+    channels: isAr ? "القنوات" : "Channels",
+    status: isAr
+      ? "ارفع صورة، اختار عملية، وعدّل الكود أو شغّله كما هو."
+      : "Upload an image, pick an operation, then run the code as it is or after your edit."
+  };
 
-  const threePanelWorkspace = hasProcessing ? `
-    <div class="multimedia-workspace" id="multimedia-workspace">
-      <!-- Panel A: Image Workspace -->
-      <section class="workspace-panel panel-images" aria-labelledby="panel-images-heading">
-        <div class="workspace-panel-header">
-          <h3 id="panel-images-heading">${icon("image")} ${isAr ? "مساحة الصور" : "Image Workspace"}</h3>
-          <span class="workspace-panel-badge">${isAr ? "الخطوة 1" : "STEP 1"}</span>
+  const workspaceMarkup = hasProcessing ? `
+    <div class="lesson-shell">
+      <header class="shell-bar">
+        <div class="shell-bar-main">
+          <span class="shell-index">${sessionNumber}</span>
+          <h1>${title}</h1>
+          <code class="shell-file">${fileLabel}</code>
         </div>
-        <div class="workspace-panel-body">
-          <!-- Compact upload drop zone -->
-          <label class="upload-zone" id="upload-zone" for="lesson-image-input" tabindex="0" style="min-height:100px;padding:14px;">
+        <a class="shell-back" href="#/lessons">${icon("arrow")}<span>${labels.back}</span></a>
+      </header>
+
+      <div class="shell-grid">
+        <aside class="shell-rail" id="lesson-processing" data-session-number="${sessionNumber}">
+          <label class="shell-upload" id="upload-zone" for="lesson-image-input" tabindex="0">
             <input class="file-input-hidden" id="lesson-image-input" type="file" accept="image/png,image/jpeg,image/webp" multiple>
-            <span class="upload-icon" style="width:36px;height:36px;margin-bottom:6px;">${icon("upload")}</span>
-            <strong>${isAr ? "اسحب الصور هنا أو اضغط للتصفح" : "Drop images or click to upload"}</strong>
-            <span class="upload-hint">PNG, JPG, WEBP · ${isAr ? "حد أقصى 5 صور · 12MB" : "Up to 5 images · 12MB max"}</span>
+            ${icon("upload")}
+            <span><strong>${labels.addImage}</strong><em>${labels.addHint}</em></span>
           </label>
 
-          <!-- Thumbnails Strip -->
+          <div class="shell-field">
+            <label class="mini-label" for="lesson-selected-image">${labels.image}</label>
+            <select id="lesson-selected-image" class="select-field" disabled><option value="">${labels.imagePlaceholder}</option></select>
+          </div>
+
+          <div class="shell-ops">
+            <span class="mini-label" id="lesson-operation-label">${labels.operations}</span>
+            <div class="operation-card-groups" id="lesson-operation-cards" role="group" aria-labelledby="lesson-operation-label">
+              <p class="operation-grid-message">${labels.loading}</p>
+            </div>
+          </div>
+        </aside>
+
+        <section class="shell-stage" aria-label="${labels.original} / ${labels.processed}">
           <div class="image-thumb-strip" id="image-thumb-strip"></div>
 
-          <!-- Original vs Processed Image Stages -->
-          <div class="image-stage-grid">
-            <!-- Original Image Box -->
-            <article class="image-box" id="original-image-box">
-              <div class="image-box-header">
-                <span>${isAr ? "الصورة الأصلية" : "Original Image"}</span>
-                <span class="lesson-state"><i class="status-dot"></i><span id="original-state-text">${isAr ? "المصدر" : "Source"}</span></span>
+          <article class="image-box" id="original-image-box">
+            <div class="image-box-header">
+              <span>${labels.original}</span>
+              <span class="lesson-state"><i class="status-dot"></i><span id="original-state-text">${labels.source}</span></span>
+            </div>
+            <div class="image-box-view image-zoom-container">
+              <div id="original-image-view" class="image-box-placeholder">
+                ${icon("image")}
+                <span>${labels.uploadFirst}</span>
               </div>
-              <div class="image-box-view image-zoom-container">
-                <div id="original-image-view" class="image-box-placeholder">
-                  ${icon("image")}
-                  <span>${isAr ? "ارفع صورة لبدء العمل" : "Upload an image to start"}</span>
-                </div>
-                <button type="button" class="image-zoom-btn" id="zoom-original-btn" style="display:none;" aria-label="${isAr ? "تكبير الصورة الأصلية" : "Zoom original image"}">
-                  ${icon("zoom")} <span>${isAr ? "تكبير" : "Zoom"}</span>
-                </button>
-              </div>
-              <div class="image-box-footer">
-                <span>${isAr ? "الأبعاد:" : "Size:"} <code id="original-dims">—</code></span>
-                <span>${isAr ? "الملف:" : "File:"} <code id="original-size">—</code></span>
-              </div>
-            </article>
+              <button type="button" class="image-zoom-btn" id="zoom-original-btn" style="display:none;" aria-label="${labels.zoomOriginal}">
+                ${icon("zoom")} <span>${labels.zoom}</span>
+              </button>
+            </div>
+            <div class="image-box-footer">
+              <span>${labels.size}: <code id="original-dims">—</code></span>
+              <span>${labels.file}: <code id="original-size">—</code></span>
+            </div>
+          </article>
 
-            <!-- Processed Output Box -->
-            <article class="image-box" id="processed-image-box">
-              <div class="image-box-header">
-                <span>${isAr ? "الناتج المعالج" : "Processed Output"}</span>
-                <span class="lesson-state"><i class="status-dot status-dot-warn"></i><span id="processed-state-text">${isAr ? "بانتظار التنفيذ" : "Awaiting Run"}</span></span>
+          <article class="image-box" id="processed-image-box">
+            <div class="image-box-header">
+              <span>${labels.processed}</span>
+              <span class="lesson-state"><i class="status-dot status-dot-warn"></i><span id="processed-state-text">${labels.awaiting}</span></span>
+            </div>
+            <div class="image-box-view image-zoom-container">
+              <div id="processed-image-view" class="image-box-placeholder">
+                ${icon("code")}
+                <span>${labels.runFirst}</span>
               </div>
-              <div class="image-box-view image-zoom-container">
-                <div id="processed-image-view" class="image-box-placeholder">
-                  ${icon("code")}
-                  <span>${isAr ? "اختر عملية واضغط تشغيل لعرض الناتج" : "Select operation and press Run"}</span>
-                </div>
-                <button type="button" class="image-zoom-btn" id="zoom-processed-btn" style="display:none;" aria-label="${isAr ? "تكبير الناتج" : "Zoom processed image"}">
-                  ${icon("zoom")} <span>${isAr ? "تكبير" : "Zoom"}</span>
-                </button>
-              </div>
-              <div class="image-box-footer">
-                <span>${isAr ? "الناتج:" : "Output:"} <code id="processed-dims">—</code></span>
-                <span>${isAr ? "القنوات:" : "Channels:"} <code id="processed-channels">—</code></span>
-              </div>
-            </article>
-          </div>
+              <button type="button" class="image-zoom-btn" id="zoom-processed-btn" style="display:none;" aria-label="${labels.zoomProcessed}">
+                ${icon("zoom")} <span>${labels.zoom}</span>
+              </button>
+            </div>
+            <div class="image-box-footer">
+              <span>${labels.processed}: <code id="processed-dims">—</code></span>
+              <span>${labels.channels}: <code id="processed-channels">—</code></span>
+            </div>
+          </article>
+        </section>
 
-          <!-- Compatibility containers for test assertions -->
-          <div id="image-preview-area" style="display:none;"></div>
-          <div id="lesson-processing-output" style="display:none;"></div>
-        </div>
-      </section>
-
-      <!-- Panel B: Operation Selection & Parameters -->
-      <section class="workspace-panel panel-operations" id="lesson-processing" data-session-number="${sessionNumber}" aria-labelledby="panel-ops-heading">
-        <div class="workspace-panel-header">
-          <h3 id="panel-ops-heading">${icon("code")} ${isAr ? "العملية والمعاملات" : "Operations & Parameters"}</h3>
-          <span class="workspace-panel-badge">${isAr ? "الخطوة 2" : "STEP 2"}</span>
-        </div>
-        <div class="workspace-panel-body">
-          <div class="operation-select-group">
-            <label class="mini-label" for="lesson-selected-image">${isAr ? "الصورة المحددة" : "SELECTED IMAGE"}</label>
-            <select id="lesson-selected-image" class="select-field" disabled><option value="">${isAr ? "ارفع صورة أولًا" : "Upload an image first"}</option></select>
-          </div>
-
-          <div class="operation-picker-group">
-            <span class="mini-label" id="lesson-operation-label">${isAr ? "اختر العملية" : "CHOOSE OPERATION"}</span>
-            <div class="operation-card-groups" id="lesson-operation-cards" role="group" aria-labelledby="lesson-operation-label">
-              <p class="operation-grid-message">${isAr ? "جارٍ تحميل العمليات..." : "Loading operations…"}</p>
+        <section class="shell-code" aria-labelledby="panel-code-heading">
+          <div class="shell-code-head">
+            <h2 id="panel-code-heading">${icon("code")}<span>${labels.code}</span></h2>
+            <div class="shell-code-actions">
+              <span class="editor-lang-tag">Python 3.12 · OpenCV</span>
+              <button type="button" class="editor-tool-btn" id="btn-copy-code" title="${labels.copyTitle}">
+                ${icon("copy")} <span id="copy-btn-text">${labels.copy}</span>
+              </button>
             </div>
           </div>
-
-          <div class="operation-guidance-card">
-            <strong id="lesson-code-source">${isAr ? "المصدر الأكاديمي" : "ACADEMIC SOURCE"}</strong>
-            <p id="lesson-code-explanation">${isAr ? "سيظهر مقتطف كود المحاضر والشرح فور اختيار العملية." : "Instructor code excerpt and explanation will appear once selected."}</p>
-            <ol class="operation-explanation-steps" id="lesson-explanation-steps"></ol>
-            <details class="operation-source-details" id="lesson-source-details">
-              <summary id="lesson-source-summary">${isAr ? "عرض مقتطف المصدر الأصلي" : "Show exact source excerpt"}</summary>
-              <pre><code id="lesson-source-code"></code></pre>
-            </details>
-          </div>
-
-          <div class="notice" style="margin-top:auto;">
-            ${icon("info")}
-            <div id="lesson-operation-guidance">
-              ${isAr
-                  ? "مقتطف المصدر حرفي ولا يتغير. يشغّل Run المحوّل المرتبط بالمصدر بعد التحقق من بصمته، وليس ملف المحاضرة كاملًا ذي عمليات القراءة والرسم."
-                  : "The source excerpt is exact and remains unchanged. Run uses its hash-verified adapter, not the full lecture file with top-level file and plotting I/O."}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Panel C: Instructor source and the Run control -->
-      <section class="workspace-panel panel-code" aria-labelledby="panel-code-heading">
-        <div class="workspace-panel-header">
-          <div class="editor-status-indicators">
-            <h3 id="panel-code-heading">${icon("code")} ${isAr ? "كود المحاضر" : "Instructor code"}</h3>
-            <span class="editor-lang-tag">Python 3.12 · OpenCV</span>
-          </div>
-          <div class="editor-buttons">
-            <span class="workspace-panel-badge">${isAr ? "الخطوة 3" : "STEP 3"}</span>
-            <button type="button" class="editor-tool-btn" id="btn-copy-code" title="${isAr ? "نسخ الكود" : "Copy code"}">
-              ${icon("copy")} <span id="copy-btn-text">${isAr ? "نسخ" : "Copy"}</span>
-            </button>
-          </div>
-        </div>
-        <div class="workspace-panel-body">
-          <div id="vs-editor-mount" class="vs-editor-host"></div>
-          <div class="editor-feedback-box">
-            <p id="lesson-status" class="muted-copy" role="status" aria-live="polite">
-              ${isAr ? "ارفع صورة واختار عملية ثم اضغط تشغيل، أو عدّل الكود وشغّله كما هو." : "Upload an image and pick an operation, or edit the code and run what you wrote."}
-            </p>
+          <div class="shell-editor"><div id="vs-editor-mount" class="vs-editor-host"></div></div>
+          <div class="shell-status">
+            <p id="lesson-status" role="status" aria-live="polite">${labels.status}</p>
             <div class="editor-error-alert" id="editor-error-alert" role="alert"></div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
+
+      <div class="shell-aux" hidden aria-hidden="true">
+        <div id="image-preview-area"></div>
+        <div id="lesson-processing-output"></div>
+        <strong id="lesson-code-source"></strong>
+        <p id="lesson-code-explanation"></p>
+        <ol class="operation-explanation-steps" id="lesson-explanation-steps"></ol>
+        <details class="operation-source-details" id="lesson-source-details"><summary id="lesson-source-summary"></summary><pre><code id="lesson-source-code"></code></pre></details>
+        <div id="lesson-operation-guidance"></div>
+      </div>
     </div>` : `
     <div class="operation-empty">
       <div>
         <span class="empty-symbol">${icon("code")}</span>
         <strong>${t("operationsPending")}</strong>
-        <p>${isAr ? "لم يتم ربط عمليات هذا السكشن بعد. لن تظهر عمليات غير موجودة في المصدر الأكاديمي." : "This session's operations are not integrated yet. Operations absent from the academic source will not be shown."}</p>
+        <p>${isAr ? "لم يتم ربط عمليات هذا السكشن بعد." : "This session's operations are not integrated yet."}</p>
       </div>
     </div>`;
 
-  return `<header class="lesson-hero">
-    <div class="lesson-hero-copy">
-      <span class="eyebrow">${t("lessonDetail")} · ${escapeHTML(lesson.learningLabel || `L${lesson.number}`)}</span>
-      <h1>${title}</h1>
-      <p class="lesson-hero-sub">${isAr ? "الجلسة" : "Session"} ${sessionNumber} · <code>${escapeHTML(lesson.file || "")}</code></p>
-      <div class="lesson-hero-chips">
-        <span class="hero-chip hero-chip-accent">${t("sourceFileFound")}</span>
-        <span class="hero-chip">Python 3.12 · OpenCV</span>
-        <span class="hero-chip">${isAr ? "ثلاث خطوات: صورة، عملية، كود" : "Three steps: image, operation, code"}</span>
-      </div>
-    </div>
-    <div class="page-actions"><a class="button button-secondary" href="#/lessons">${icon("arrow")} ${t("backToLessons")}</a></div>
-  </header>
-  <div class="notice" style="margin-bottom:16px">${icon("info")}<div>${t("sourceNote")}</div></div>
-  ${threePanelWorkspace}`;
+  return workspaceMarkup;
 }
 
 function formatBytes(bytes) {

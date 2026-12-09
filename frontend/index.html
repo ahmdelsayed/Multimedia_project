@@ -55,14 +55,14 @@
         <a class="nav-link" href="#/home" data-route="home"><span class="nav-icon" data-icon="home"></span><span data-i18n="navHome">Overview</span></a>
         <div class="lesson-nav-group">
           <div class="lesson-nav-heading">
-            <a class="nav-link" href="#/lessons" data-route="lessons"><span class="nav-icon" data-icon="book"></span><span data-i18n="navLessons">Practical lessons</span><span class="nav-count" id="lesson-nav-count">04</span></a>
+            <a class="nav-link" href="#/lessons" data-route="lessons"><span class="nav-icon" data-icon="book"></span><span data-i18n="navLessons">Practical lessons</span></a>
             <button class="lesson-nav-toggle" id="lesson-nav-toggle" type="button" aria-label="Show lessons" aria-expanded="false" aria-controls="lesson-subnav" title="Show lessons"><span data-icon="chevron"></span></button>
           </div>
           <div class="lesson-subnav" id="lesson-subnav" hidden>
-            <a class="lesson-subnav-link" href="#/lesson/session-04" data-route="lesson" data-lesson-id="session-04"><span class="lesson-subnav-code">L1</span><span data-i18n="navSession04">Session 04</span></a>
-            <a class="lesson-subnav-link" href="#/lesson/session-05" data-route="lesson" data-lesson-id="session-05"><span class="lesson-subnav-code">L2</span><span data-i18n="navSession05">Session 05</span></a>
-            <a class="lesson-subnav-link" href="#/lesson/session-06" data-route="lesson" data-lesson-id="session-06"><span class="lesson-subnav-code">L3</span><span data-i18n="navSession06">Session 06</span></a>
-            <a class="lesson-subnav-link" href="#/lesson/session-07" data-route="lesson" data-lesson-id="session-07"><span class="lesson-subnav-code">L4</span><span data-i18n="navSession07">Session 07</span></a>
+            <a class="lesson-subnav-link" href="#/lesson/session-04" data-route="lesson" data-lesson-id="session-04"><span data-i18n="navSession04">Session 04</span></a>
+            <a class="lesson-subnav-link" href="#/lesson/session-05" data-route="lesson" data-lesson-id="session-05"><span data-i18n="navSession05">Session 05</span></a>
+            <a class="lesson-subnav-link" href="#/lesson/session-06" data-route="lesson" data-lesson-id="session-06"><span data-i18n="navSession06">Session 06</span></a>
+            <a class="lesson-subnav-link" href="#/lesson/session-07" data-route="lesson" data-lesson-id="session-07"><span data-i18n="navSession07">Session 07</span></a>
           </div>
         </div>
       </nav>
@@ -75,6 +75,25 @@
           <button class="icon-button mobile-menu-button" id="mobile-menu-button" type="button" aria-label="Open navigation" aria-expanded="false">
             <span data-icon="menu"></span>
           </button>
+          <a class="topbar-brand" href="#/home" aria-label="Multimedia Lab home">
+            <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none">
+            <rect x="3" y="3" width="15" height="15" rx="3" fill="currentColor"/>
+            <rect x="22" y="3" width="15" height="15" rx="3" fill="currentColor" opacity=".55"/>
+            <rect x="3" y="22" width="15" height="15" rx="3" fill="currentColor" opacity=".55"/>
+            <path d="M22 22h15v15H22z" fill="#EA6A85"/>
+            <path d="M26 26h7v7h-7z" fill="#111827"/>
+          </svg></span>
+            <strong>Multimedia<span>Lab</span></strong>
+          </a>
+          <nav class="topnav" aria-label="Main navigation">
+            <a class="topnav-link" href="#/home" data-route="home"><span data-i18n="navHome">Overview</span></a>
+            <a class="topnav-link" href="#/lessons" data-route="lessons"><span data-i18n="navSessions">Sessions</span></a>
+            <span class="topnav-sep" aria-hidden="true"></span>
+            <a class="topnav-session" href="#/lesson/session-04" data-route="lesson" data-lesson-id="session-04">04</a>
+            <a class="topnav-session" href="#/lesson/session-05" data-route="lesson" data-lesson-id="session-05">05</a>
+            <a class="topnav-session" href="#/lesson/session-06" data-route="lesson" data-lesson-id="session-06">06</a>
+            <a class="topnav-session" href="#/lesson/session-07" data-route="lesson" data-lesson-id="session-07">07</a>
+          </nav>
           <div class="breadcrumbs" id="breadcrumbs"><span data-i18n="navHome">Overview</span></div>
         </div>
         <div class="topbar-actions">

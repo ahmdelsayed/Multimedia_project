@@ -1197,3 +1197,76 @@ html[dir="rtl"] .editor-error-alert {
 
 .multimedia-workspace .workspace-panel-header h3 svg { width: 20px; height: 20px; flex: 0 0 auto; }
 .multimedia-workspace .workspace-panel-header h3 { white-space: nowrap; }
+
+/* Session workspace: one instrument, no page scroll */
+.lesson-shell { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.shell-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 14px; border: 1px solid var(--border-soft); border-radius: 13px; background: rgba(27,37,53,.62); }
+.shell-bar-main { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.shell-index { color: var(--accent); font-size: 12px; font-weight: 900; letter-spacing: 1px; }
+.shell-bar h1 { margin: 0; overflow: hidden; font-size: 15px; letter-spacing: -.3px; text-overflow: ellipsis; white-space: nowrap; }
+.shell-file { flex: 0 0 auto; padding: 3px 8px; border: 1px solid var(--border-soft); border-radius: 6px; color: var(--muted); font-size: 10px; }
+.shell-back { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; color: var(--muted); font-size: 10px; font-weight: 700; white-space: nowrap; }
+.shell-back:hover { color: var(--text); }
+.shell-back svg { width: 14px; height: 14px; transform: rotate(180deg); }
+html[dir="rtl"] .shell-back svg { transform: none; }
+
+.shell-grid { display: grid; grid-template-columns: 290px minmax(0, 1fr) minmax(500px, 1.05fr); gap: 11px; height: calc(100vh - 250px); min-height: 360px; }
+.shell-rail { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 11px; border: 1px solid var(--border-soft); border-radius: 14px; background: rgba(27,37,53,.5); }
+.shell-upload { display: flex; align-items: center; gap: 9px; padding: 9px 11px; border: 1px dashed #46566d; border-radius: 10px; background: rgba(11,18,32,.35); cursor: pointer; transition: border-color var(--transition), background var(--transition); }
+.shell-upload:hover, .shell-upload.drag-over { border-color: var(--accent); background: var(--accent-soft); }
+.shell-upload svg { width: 17px; height: 17px; flex: 0 0 17px; color: var(--accent); }
+.shell-upload strong { display: block; font-size: 11px; }
+.shell-upload em { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; font-style: normal; }
+.shell-field { display: grid; gap: 5px; }
+.shell-field .mini-label, .shell-ops .mini-label { margin: 0; }
+.shell-ops { display: flex; flex: 1; flex-direction: column; gap: 7px; min-height: 0; }
+.shell-ops #lesson-operation-cards { min-height: 0; overflow-y: auto; padding-inline-end: 4px; }
+.shell-ops .operation-card-group h4 { display: none; }
+.shell-ops .operation-card-grid { grid-template-columns: 1fr; }
+.shell-ops .operation-card { min-height: 50px; }
+.shell-stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); gap: 9px; min-height: 0; }
+.shell-stage .image-thumb-strip { grid-column: 1 / -1; }
+.shell-stage .image-thumb-strip { flex: 0 0 auto; padding: 0; }
+.shell-stage .image-box { min-height: 0; }
+.shell-stage .image-box-view { flex: 1; min-height: 0; max-height: none; }
+.shell-stage .image-box-view { position: relative; }
+.shell-stage .image-box-view img { position: absolute; inset: 0; width: 100%; height: 100%; margin: auto; object-fit: contain; }
+.shell-code { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 10px 11px 11px; border: 1px solid var(--border-soft); border-radius: 14px; background: rgba(27,37,53,.5); }
+.shell-code-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.shell-code-head h2 { display: inline-flex; align-items: center; gap: 7px; margin: 0; font-size: 12px; font-weight: 700; }
+.shell-code-head h2 svg { width: 15px; height: 15px; color: var(--accent); }
+.shell-code-actions { display: inline-flex; align-items: center; gap: 8px; }
+.shell-editor { display: flex; flex: 1; min-height: 0; }
+.shell-editor #vs-editor-mount { display: flex; flex: 1; min-height: 0; }
+.shell-editor .vs-editor { flex: 1; min-height: 0; border-radius: 8px; }
+.shell-editor .vs-editor-body { flex: 1; height: auto; min-height: 0; max-height: none; }
+.shell-editor .vs-titlebar, .shell-editor .vs-breadcrumbs { display: none; }
+.shell-editor .vs-terminal { max-height: 84px; }
+.shell-editor .vs-terminal-body { max-height: 56px; overflow: auto; }
+.shell-editor .vs-toolbar { padding: 7px 10px; }
+.shell-editor .vs-toolbar-note { display: none; }
+.shell-status { display: grid; gap: 4px; min-height: 0; }
+.shell-status p { margin: 0; overflow: hidden; color: var(--muted); font-size: 10px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.shell-status .editor-error-alert { margin: 0; }
+.shell-aux { display: none !important; }
+
+/* Top bar navigation: the four sessions live here, not in a side rail */
+.topbar-brand { display: inline-flex; align-items: center; gap: 9px; color: var(--text); }
+.topbar-brand .brand-mark { display: inline-flex; width: 26px; height: 26px; color: var(--accent); }
+.topbar-brand .brand-mark svg { width: 26px; height: 26px; }
+.topbar-brand strong { font-size: 15px; font-weight: 800; letter-spacing: -.5px; }
+.topbar-brand strong span { color: var(--accent); }
+.topnav { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 14px; }
+.topnav-link { padding: 7px 11px; border-radius: 8px; color: var(--muted); font-size: 11px; font-weight: 700; transition: color var(--transition), background var(--transition); }
+.topnav-link:hover { color: var(--text); background: rgba(255,255,255,.04); }
+.topnav-link.active { color: var(--text); background: rgba(255,255,255,.07); }
+.topnav-sep { width: 1px; height: 18px; margin-inline: 9px; background: var(--border-soft); }
+.topnav-session { display: inline-grid; min-width: 34px; height: 28px; place-items: center; border: 1px solid var(--border-soft); border-radius: 8px; color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .3px; transition: color var(--transition), border-color var(--transition), background var(--transition); }
+.topnav-session:hover { color: var(--text); border-color: var(--border); }
+.topnav-session.active { border-color: rgba(244,185,66,.5); background: var(--accent-soft); color: var(--accent); }
+.breadcrumbs { display: none; }
+@media (min-width: 701px) {
+  .sidebar { display: none; }
+  .main-shell { margin-inline-start: 0; }
+}
+

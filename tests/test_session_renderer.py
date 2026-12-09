@@ -181,15 +181,13 @@ def test_lessons_has_processing_includes_all_source_sessions():
     assert "lesson.sourcePresent" in source
 
 
-def test_lessons_processing_intro_has_generic_fallback():
+def test_lessons_workspace_has_no_per_session_intro_copy():
     source = read("frontend/assets/js/lessons.js")
-    # There must be a 4th / else branch for sessions beyond 06
-    assert "sessionNumber === \"04\"" in source
-    assert "sessionNumber === \"05\"" in source
-    assert "sessionNumber === \"06\"" in source
-    # A generic fallback string must exist (English and Arabic)
-    assert "Run operation to see the result" in source
-    assert "تنفيذ العملية لعرض النتيجة" in source
+    # The per-session intro paragraphs were removed from the workspace on purpose:
+    # one compact status line now carries the only instruction the user needs.
+    assert "processingIntro" not in source
+    assert 'id="lesson-status"' in source
+    assert 'class="lesson-shell"' in source
 
 
 # ---------------------------------------------------------------------------
