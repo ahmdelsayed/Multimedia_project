@@ -1,123 +1,80 @@
-# Multimedia Lab — دليل التشغيل المحلي
+# Multimedia Lab
 
-> **الحالة الحالية (v0.9.0، 2026-12-09):** الموقع يعرض أربع جلسات عملية مبنية على `sec4.py` و`sec5.py` و`sec6.py` و`sec7.py`. لوحة الكود في كل درس محرر على نمط VS Code يمكن للطالب تعديله وتشغيله داخل صندوق محمي، والتشغيل دون تعديل يمر عبر المحوّل المتحقق من بصمة الملف. ما زالت أدوات OpenCV المولّدة ومساحة المقارنة وCompiler Online محذوفة. أي ذكر لها أدناه يخص نسخة v0.6.0 السابقة.
+**Version:** 0.12.0 (2026-12-09)
+**Frontend:** HTML5, CSS3, vanilla JavaScript
+**Backend:** Python, FastAPI, OpenCV, NumPy, Matplotlib
 
-**الإصدار:** 0.6.0  
-**الهوية البصرية:** Chromatic Science (معتمدة وثابتة)  
-**Frontend:** HTML5 + CSS3 + Vanilla JavaScript  
-**Backend:** Python + FastAPI + OpenCV + NumPy + Matplotlib
+Multimedia Lab is a hands-on study space for the **Multimedia** course. You upload an image, pick an operation that exists in the instructor's session file, and the local FastAPI backend runs it. The app shows the original image, the real output, and the exact source excerpt behind the operation. Each session is one screen: operations on the left, images in the middle, the editable code and its result on the right.
 
-## فكرة المشروع
+## What is in the app
 
-Multimedia Lab منصة للتعلم العملي في مادة **Multimedia**. ترفع صورة من جهازك، تختار عملية موجودة في ملف السكشن الأكاديمي، وترسل الصورة إلى FastAPI المحلي لمعالجتها. يعرض التطبيق الصورة الأصلية والناتج الفعلي ومقتطف الكود من ملف المحاضر.
+Four sessions, all built on the course source files:
 
-## التشغيل على Linux
+- **Session 04 — Digital Images** (`sec4.py`): grayscale, binary threshold, resize, rotation, and the student tasks. Seven operations.
+- **Session 05 — Image Histogram** (`sec5.py`): Matplotlib, manual nested-loop, OpenCV and colour histograms, masked region, 16-bin task, total-pixel check, top-half mask. Eight operations.
+- **Session 06 — CMY and CMYK** (`sec6.py`): CMY conversion, CMYK ink separation, RGB reconstruction, and single-pixel RGB to CMYK. Four operations.
+- **Session 07 — Image Quantization** (`sec7.py`): bit-depth reduction with linspace bin edges and digitize indexing, 5/4/3/2-bit images, and the 2-bit and 1-bit array tasks. Eight operations.
 
-1. فك ضغط المشروع وافتح Terminal داخل مجلد `MM_Project`.
-2. نفّذ الإعداد لأول مرة:
+The operation list, the line range of each operation, and the code excerpt all come from the instructor's file. Nothing is invented for the site.
 
-   ```bash
-   ./setup_linux.sh
-   ```
+## Running locally
 
-3. شغّل التطبيق:
+### Linux
 
-   ```bash
-   ./start_linux.sh
-   ```
-
-4. ستظهر في نافذة Terminal رسالة بعنوان **Open this exact address**. افتح العنوان المكتوب هناك. بعد الاتصال، الشريط العلوي يعرض إصدار الـ API مثل `v0.6.0`؛ لو ظهر إصدار أقدم فأنت غالبًا فاتح سيرفرًا قديمًا على منفذ مختلف. في اختبار التشغيل، تم حجز المنفذ 8000 عمدًا، واختار المشغّل 8001 وعمل فحص `/api/health` وقائمة عمليات Session 04 بنجاح. التطبيق يحاول استخدام المنفذ 8000، ولو مشغولًا يختار منفذًا متاحًا تلقائيًا مثل 8001 أو 8002. لا تفترض أن المنفذ 8000 هو الصحيح في كل مرة.
-
-## التشغيل على Windows
-
-1. ثبّت Python 3.10 أو أحدث مع Python Launcher (`py`).
-2. فك ضغط المشروع وافتح مجلد `MM_Project`.
-3. شغّل `setup_windows.bat` وانتظر تثبيت المتطلبات.
-4. شغّل `start_windows.bat`.
-5. ستظهر في نافذة Command Prompt رسالة بعنوان **Open this exact address**. افتح العنوان المكتوب هناك. لو المنفذ 8000 مشغول، التطبيق يختار منفذًا متاحًا آخر ويعرضه لك.
-
-ملف `start_local.py` هو مشغّل التطبيق الأساسي على Windows وLinux؛ لا تستخدم `app.py` لتشغيل الواجهة الجديدة لأنه ملف Streamlit القديم المحفوظ كمرجع أكاديمي/تاريخي.
-
-## إيقاف التطبيق
-
-من نافذة Terminal أو Command Prompt التي تشغّل السيرفر اضغط `Ctrl + C`.
-
-## استخدام الدروس المتصلة
-
-الجلسات المتصلة حاليًا هي: **L1 / Session 04** و**L2 / Session 05** و**L3 / Session 06**. لا يظهر في الموقع أي سكشن آخر حتى يُسلَّم ملفه الرسمي.
-
-1. افتح **Lessons** ثم اختر الجلسة.
-2. ارفع صورة PNG أو JPG أو JPEG أو WEBP. يمكنك اختيار حتى خمس صور للمعاينة داخل الدرس.
-3. اختر الصورة المراد معالجتها من القائمة.
-4. انتظر تحميل العمليات الأكاديمية من FastAPI.
-5. اختر العملية؛ سيظهر مقتطف الكود الأصلي وملخص قصير بالعربية أو الإنجليزية.
-6. اضغط **Run operation / تنفيذ العملية** لإرسال الصورة المختارة إلى FastAPI والحصول على الناتج الفعلي.
-
-الاختيار وحده يعرض معاينة محلية، ولا يبدأ المعالجة. الإرسال إلى Backend يحدث عند الضغط على Run. الحد الأقصى للصورة الواحدة 12 MB والحد الأقصى للأبعاد 20 مليون Pixel.
-
-### Session 04 — Digital Images
-
-سبع عمليات: Grayscale، Binary Threshold 127، Resize 300×300، Rotate 90° clockwise، ومهام الطالب Threshold 100 وResize 150×150 وRotate 180°.
-
-### Session 05 — Image Histogram
-
-ثماني عمليات: Matplotlib grayscale histogram، Manual Histogram بالـ nested loops الأصلية، OpenCV grayscale histogram، BGR color histograms، Masked Region Histogram، 16-bin task، Total-pixel verification، وTop-half mask.
-
-العد اليدوي يحتفظ بالـ nested loops الموجودة في ملف المحاضر. بعض مهام المصدر تطبع أرقامًا فقط؛ الرسم الإضافي في التطبيق مجرد طريقة لعرض القيم المحسوبة، وليس كودًا أكاديميًا جديدًا.
-
-### Session 06 — CMY & CMYK
-
-أربع عمليات: CMY conversion، CMYK conversion مع فصل الأحبار الأربعة، RGB reconstruction، وتحويل بكسل واحد RGB إلى CMYK. العملية الأخيرة تستخدم البكسل العلوي الأيسر `(0, 0)` وتستدعي دالة `rgb_to_cmyk` الأصلية الموجودة في `sec6.py`. معادلات CMY/CMYK وقيمة `eps = 1e-10` محفوظة.
-
-### أدوات OpenCV لمساحة العمل
-
-كل بطاقة عملية مرتبطة بسطر في ملف السكشن، و**Run** ينفذها عبر المحوّل الذي يتحقق من بصمة الملف. الصورة الأصلية والناتج يظلان منفصلين.
-
-## تبديل اللغة
-
-يمكن التبديل بين العربية والإنجليزية من الزر أعلى الصفحة. داخل صفحة الدرس، ملفات الصور المختارة والعملية وآخر نتيجة ناجحة تظل محفوظة عند تبديل اللغة لأن واجهة الدرس يعاد رسمها. الحفظ هنا داخل ذاكرة الصفحة فقط؛ إعادة تحميل المتصفح أو إغلاقه لا تحفظ الصور والنتائج.
-
-## ما الذي لم يكتمل؟
-
-- الشرح الأكاديمي المعتمد لكل سطر ما زال يحتاج إعدادًا ومراجعة؛ الموجود الآن مقتطف الكود مع ملخص ثنائي لكل عملية.
-- محرر تجارب الطالب المستقل ونسخة منفصلة للتجارب لم ينفذا بعد؛ أدوات مساحة العمل أعلاه توفر معاملات محدودة.
-- المقارنة متاحة داخل صفحات الدروس وتدعم خمس صور وأربع لوحات مستقلة؛ كل لوحة تختار Session وصورة وعملية وتنفذ طلب API منفصلًا. تم اختبار رفع صورة وتشغيل لوحة مقارنة في المتصفح محليًا، وتبقى المراجعة النهائية على جهاز المستخدم.
-- لا يوجد Compiler Online ولا أي تشغيل لكود بايثون من المتصفح.
-- الشرح الأكاديمي المعتمد لكل سطر ومحرر التجارب المستقل ما زالا مرحلتين لاحقتين؛ يظل اختبار التثبيت على جهاز مستخدم نظيف مطلوبًا.
-
-## ملاحظات مهمة
-
-- لا تستخدم `python -m http.server` لتشغيل الوظائف؛ هذا لا يشغّل FastAPI.
-- لا تفتح `frontend/index.html` مباشرة. استخدم ملفات التشغيل أعلاه.
-- لا تستخدم `python app.py` أو `streamlit run app.py` لتشغيل النسخة الحالية؛ `app.py` هو الواجهة القديمة. النسخة المعتمدة تعمل من خلال FastAPI.
-- لو عندك نافذة سيرفر قديم مفتوحة، أوقفها أولًا بـ `Ctrl+C`. بعد التشغيل الجديد افتح **نفس العنوان والمنفذ** اللذين طبعهما `start_local.py`، لأن التطبيق قد يختار منفذًا بديلًا إذا كان 8000 مشغولًا.
-- لو الشاشة بيضاء، لا تنتقل بين إصدارات ZIP عشوائيًا: راجع نافذة التشغيل، وتأكد أن العنوان يطابق رسالة `Open this exact address`، ثم افتح `/api/health` على نفس المنفذ. راجع `docs/UPLOAD_TROUBLESHOOTING.md` إذا استمرت المشكلة.
-- التطبيق يرتبط افتراضيًا بـ `127.0.0.1` ولا يعرّض الخدمة للإنترنت أو لأجهزة الشبكة المحلية.
-- ملفات `sec4.py` و`sec5.py` و`sec6.py` مصادر أكاديمية محمية؛ لا تعدّلها. يحجب Backend أي عملية إذا اختلفت بصمة الملف عن النسخة المعتمدة. إعداد `.gitattributes` يمنع Git من تحويل نهايات الأسطر لهذه الملفات.
-
-## الاختبارات
-
-شغّل الاختبارات من داخل مجلد المشروع بعد الإعداد:
-
-Linux:
 ```bash
-.venv/bin/python -m pytest -q
+./setup_linux.sh     # first time only
+./start_linux.sh
 ```
 
-Windows:
+### Windows
+
 ```bat
-.venv\Scripts\python.exe -m pytest -q
+setup_windows.bat    :: first time only
+start_windows.bat
 ```
 
-## بنية الملفات الأساسية
+The launcher prints an **Open this exact address** line. Open that address. The app tries port 8000, and if it is busy it picks a free port and prints the address it actually uses, so never assume 8000.
 
-- `frontend/` — HTML وCSS وJavaScript.
-- `backend/` — FastAPI والـ Adapters.
-- `backend/services/session04_adapter.py` — عمليات Session 04.
-- `backend/services/session05_adapter.py` — مدرجات Session 05 والعد اليدوي.
-- `backend/services/session06_adapter.py` — عمليات CMY/CMYK.
-- `sec4.py`, `sec5.py`, `sec6.py` — ملفات المحاضر الأصلية المحمية.
-- `data/` — قاعدة SQLite المحلية لدليل الدروس.
-- `tests/` — اختبارات API وسلامة الأكواد.
-- `docs/` — خريطة الربط والمعمارية والتقارير.
-- `CHANGELOG.md` — سجل التغييرات البرمجية.
+`start_local.py` is the launcher behind both scripts. Do not run `python app.py` or `streamlit run app.py`; `app.py` is the old Streamlit interface kept for reference. Do not open `frontend/index.html` directly, and do not serve the folder with `python -m http.server`, because the API is not part of that.
+
+Stop the app with `Ctrl+C` in the terminal that is running it.
+
+## Using a session
+
+1. Pick a session from the top bar (04 to 07).
+2. Add an image: PNG, JPG, JPEG or WEBP, up to 12 MB and 20 megapixels, up to five images per session.
+3. Choose the image to process.
+4. Choose an operation. The instructor's code excerpt loads into the editor.
+5. Press **Run code** to run exactly what is in the editor. Editing a value changes the output; **Reset** brings back the instructor's exact excerpt.
+
+Run without edits goes through the hash-verified adapter for that excerpt. An edited run executes in the sandbox and returns the image the code produces.
+
+## Protected source files
+
+`sec4.py`, `sec5.py`, `sec6.py`, `sec7.py` and `app.py` are the academic originals and are never modified. The backend refuses an operation when the file hash no longer matches the approved copy, and `.gitattributes` stops Git from rewriting their line endings.
+
+## Language
+
+The interface switches between Arabic and English from the top bar. The selected images, the chosen operation and the last successful result survive a language switch inside the same page session. Nothing is stored after a reload.
+
+## Tests
+
+```bash
+.venv/bin/python -m pytest -q          # Linux
+.venv\Scripts\python.exe -m pytest -q  # Windows
+```
+
+## Layout
+
+- `frontend/` — HTML, CSS and JavaScript.
+- `backend/` — FastAPI app and the per-session adapters.
+- `backend/services/session04_adapter.py` … `session07_adapter.py` — one adapter per session, each tied to the instructor's line ranges.
+- `sec4.py`, `sec5.py`, `sec6.py`, `sec7.py` — the protected instructor files.
+- `data/` — local SQLite lesson catalogue.
+- `tests/` — API, sandbox and front-end contract tests.
+- `docs/` — architecture, integration map and reports.
+- `CHANGELOG.md` — change history.
+
+## Troubleshooting
+
+See `docs/UPLOAD_TROUBLESHOOTING.md` for the launcher address, port conflicts, a blank page, and what to check when an upload fails.

@@ -84,3 +84,8 @@
   .shell-bar h1 { font-size: 13px; }
   .shell-back span { display: none; }
 }
+
+@media (max-width: 700px) {
+  .topnav { display: none; }
+  .shell-bar .shell-file { display: none; }
+}
