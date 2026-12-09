@@ -1188,6 +1188,10 @@ export function bindLessonUploader(root, notify) {
       const src = `data:image/png;base64,${payload.image_base64}`;
       const outLabel = lang === "ar" ? "ناتج الكود المعدّل" : "Output of your code";
       procView.innerHTML = `<img src="${src}" alt="${escapeHTML(outLabel)}" id="active-proc-img">`;
+      if (expandProcBtn) {
+        expandProcBtn.style.display = "inline-flex";
+        expandProcBtn.onclick = () => openExpand(src, outLabel, expandProcBtn);
+      }
       if (zoomProcBtn) {
         zoomProcBtn.style.display = "inline-flex";
         zoomProcBtn.onclick = () => openLightbox({ src, title: outLabel, alt: outLabel, info: payload.image_source || "" });
@@ -1196,6 +1200,7 @@ export function bindLessonUploader(root, notify) {
       const printed = String(payload.stdout || "").trim();
       procView.innerHTML = `<div class="editor-only-output">${escapeHTML(printed || (lang === "ar" ? "هذا التشغيل لا ينتج صورة." : "This run produced no image."))}</div>`;
       if (zoomProcBtn) zoomProcBtn.style.display = "none";
+      if (expandProcBtn) expandProcBtn.style.display = "none";
     }
     if (payload.image && procDims) {
       procDims.textContent = `${payload.image.width} × ${payload.image.height} × ${payload.image.channels} px`;
