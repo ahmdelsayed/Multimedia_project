@@ -678,6 +678,7 @@ export function bindLessonUploader(root, notify) {
       Object.assign(layout, LAYOUT_DEFAULTS);
       if (gridEl) gridEl.style.gridTemplateColumns = "";
       if (stageEl) stageEl.style.gridTemplateColumns = "";
+      if (gridEl) applyLayout();
       if (railEl) railEl.classList.remove("is-collapsed");
       if (codeEl) codeEl.classList.remove("is-collapsed");
       try { localStorage.removeItem(LAYOUT_KEY); } catch (error) { /* ignore */ }

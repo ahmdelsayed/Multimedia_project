@@ -1220,7 +1220,7 @@ html[dir="rtl"] .editor-error-alert {
 .shell-back svg { width: 14px; height: 14px; transform: rotate(180deg); }
 html[dir="rtl"] .shell-back svg { transform: none; }
 
-.shell-grid { display: grid; grid-template-columns: 290px minmax(0, 1fr) minmax(500px, 1.05fr); gap: 11px; height: calc(100vh - 250px); min-height: 360px; }
+.shell-grid { display: grid; grid-template-columns: 290px 10px minmax(0, 1fr) 10px minmax(500px, 1.05fr); gap: 11px; height: calc(100vh - 250px); min-height: 360px; }
 .shell-rail { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 11px; border: 1px solid var(--border-soft); border-radius: 14px; background: rgba(27,37,53,.5); }
 .shell-upload { display: flex; align-items: center; gap: 9px; padding: 9px 11px; border: 1px dashed #46566d; border-radius: 10px; background: rgba(11,18,32,.35); cursor: pointer; transition: border-color var(--transition), background var(--transition); }
 .shell-upload:hover, .shell-upload.drag-over { border-color: var(--accent); background: var(--accent-soft); }
