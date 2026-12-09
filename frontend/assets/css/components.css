@@ -1248,8 +1248,9 @@ html[dir="rtl"] .shell-back svg { transform: none; }
 .shell-editor .vs-editor { flex: 1; min-height: 0; border-radius: 8px; }
 .shell-editor .vs-editor-body { flex: 1; height: auto; min-height: 0; max-height: none; }
 .shell-editor .vs-titlebar, .shell-editor .vs-breadcrumbs { display: none; }
-.shell-editor .vs-terminal { max-height: 84px; }
-.shell-editor .vs-terminal-body { max-height: 56px; overflow: auto; }
+.shell-editor .vs-terminal { flex: 0 0 auto; height: 46%; min-height: 150px; max-height: 72%; display: flex; flex-direction: column; overflow: hidden; }
+.shell-editor .vs-terminal-body { flex: 1 1 auto; max-height: none; min-height: 0; overflow: auto; }
+.shell-editor .vs-terminal-body img { max-height: 100%; object-fit: contain; }
 .shell-editor .vs-toolbar { padding: 7px 10px; }
 .shell-editor .vs-toolbar-note { display: none; }
 .shell-status { display: grid; gap: 4px; min-height: 0; }
@@ -1277,3 +1278,159 @@ html[dir="rtl"] .shell-back svg { transform: none; }
   .main-shell { margin-inline-start: 0; }
 }
 
+
+
+/* ==========================================================================
+   Editor output and image panels: a real split for the output, an expand
+   view for each image, and a draggable divider between Original and Output.
+   ========================================================================== */
+.shell-editor .vs-split { display: none; }
+.shell-editor .vs-split.is-visible {
+  display: flex;
+  flex: 0 0 11px;
+  align-items: center;
+  justify-content: center;
+  cursor: row-resize;
+  touch-action: none;
+  background: var(--vs-bg-alt);
+  border-top: 1px solid var(--vs-border);
+}
+.vs-split span { width: 40px; height: 3px; border-radius: 999px; background: #5a5a5a; transition: background var(--transition); }
+.shell-editor .vs-split:hover span,
+.shell-editor .vs-split:focus-visible span,
+.shell-editor .vs-split.is-dragging span { background: var(--vs-accent); }
+.shell-editor .vs-split:focus-visible { outline: none; }
+
+.shell-stage { grid-template-columns: minmax(0, 1fr) 10px minmax(0, 1fr); }
+.shell-stage .image-box { grid-row: 2; }
+.shell-stage .image-box:first-of-type { grid-column: 1; }
+.shell-stage .image-box:last-of-type { grid-column: 3; }
+.stage-split {
+  display: flex;
+  grid-column: 2;
+  grid-row: 2;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: col-resize;
+  touch-action: none;
+}
+.stage-split span { width: 3px; height: 44px; max-height: 60%; border-radius: 999px; background: #46566d; transition: background var(--transition), height var(--transition); }
+.stage-split:hover span,
+.stage-split:focus-visible span,
+.stage-split.is-dragging span { height: 70%; background: var(--accent); }
+.stage-split:focus-visible { outline: none; }
+
+.image-actions {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  z-index: 5;
+  display: inline-flex;
+  gap: 6px;
+}
+.image-actions .image-zoom-btn { position: static; inset: auto; }
+
+.panel-expand {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: rgba(9, 14, 24, .95);
+  backdrop-filter: blur(6px);
+}
+.panel-expand[hidden] { display: none; }
+.panel-expand-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.panel-expand-title { font-size: 11px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; color: var(--accent); }
+.panel-expand-actions { display: inline-flex; align-items: center; gap: 8px; }
+.panel-expand-view {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+  border-radius: 14px;
+  background: #0b1220;
+}
+.panel-expand-view img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.panel-expand:fullscreen { padding: 0; background: #05080f; }
+.panel-expand:fullscreen .panel-expand-head { border-radius: 0; border-width: 0 0 1px; }
+.panel-expand:fullscreen .panel-expand-view { border-radius: 0; border-width: 0; }
+
+@media (max-width: 900px) {
+  .stage-split { display: none; }
+  .shell-stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .shell-stage .image-box:first-of-type { grid-column: 1; }
+  .shell-stage .image-box:last-of-type { grid-column: 2; }
+  .shell-editor .vs-terminal { height: 52%; min-height: 140px; }
+}
+
+/* Column dividers, collapse controls and the reset button for the workspace */
+.shell-bar-actions { display: inline-flex; align-items: center; gap: 10px; }
+.grid-split {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  touch-action: none;
+  cursor: col-resize;
+}
+.grid-split-grip { width: 3px; height: 52px; border-radius: 999px; background: #46566d; transition: background var(--transition), height var(--transition); }
+.grid-split:hover .grid-split-grip,
+.grid-split:focus-visible .grid-split-grip,
+.grid-split.is-dragging .grid-split-grip { height: 72%; background: var(--accent); }
+.grid-split:focus-visible { outline: none; }
+.grid-split-toggle {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-start: 50%;
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  translate: -50% 0;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  opacity: .6;
+  cursor: pointer;
+  transition: opacity var(--transition), color var(--transition), border-color var(--transition);
+}
+.grid-split-toggle:hover { opacity: 1; color: var(--accent); border-color: var(--accent); }
+.grid-split-toggle svg { width: 11px; height: 11px; }
+.grid-split-toggle[data-collapse="rail"] svg { transform: rotate(180deg); }
+html[dir="rtl"] .grid-split-toggle svg { transform: scaleX(-1); }
+html[dir="rtl"] .grid-split-toggle[data-collapse="rail"] svg { transform: scaleX(-1) rotate(180deg); }
+.grid-split-toggle.is-collapsed { opacity: 1; color: var(--accent); border-color: var(--accent); }
+.shell-rail.is-collapsed,
+.shell-code.is-collapsed { display: none; }
+
+@media (max-width: 1240px) {
+  .grid-split { display: none; }
+  .shell-grid { grid-template-columns: 250px minmax(0, 1fr) !important; }
+}
+@media (max-width: 820px) {
+  .shell-grid { grid-template-columns: 1fr !important; }
+}

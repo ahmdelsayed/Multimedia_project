@@ -59,6 +59,9 @@ function icon(name) {
     reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
     zoom: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>',
     check: '<path d="m5 12 4 4L19 6"/>',
+    expand: '<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/>',
+    fullscreen: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    chevron: '<path d="m9 6 6 6-6 6"/>',
     grayscale: '<path d="M12 3a9 9 0 1 0 0 18V3Z"/><circle cx="12" cy="12" r="9"/>',
     threshold: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4v16"/>',
     resize: '<path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/>',
@@ -286,6 +289,18 @@ export function renderLessonDetail(lessonId) {
     zoomOriginal: isAr ? "تكبير الصورة الأصلية" : "Zoom original image",
     zoomProcessed: isAr ? "تكبير الناتج" : "Zoom processed image",
     zoom: isAr ? "تكبير" : "Zoom",
+    expand: isAr ? "عرض كبير" : "Expand",
+    expandOriginal: isAr ? "فتح الصورة الأصلية في عرض كبير" : "Open the original image in a large view",
+    expandProcessed: isAr ? "فتح الناتج في عرض كبير" : "Open the output in a large view",
+    fullscreen: isAr ? "ملء الشاشة" : "Fullscreen",
+    exitFullscreen: isAr ? "إنهاء ملء الشاشة" : "Exit fullscreen",
+    closeView: isAr ? "إغلاق" : "Close",
+    resizePanels: isAr ? "تغيير عرض اللوحتين" : "Resize the two image panels",
+    resizeRail: isAr ? "تغيير عرض عمود العمليات" : "Resize the operations column",
+    resizeCode: isAr ? "تغيير عرض عمود الكود" : "Resize the editor column",
+    collapseRail: isAr ? "طي عمود العمليات" : "Collapse the operations column",
+    collapseCode: isAr ? "طي عمود الكود" : "Collapse the editor column",
+    resetLayout: isAr ? "إعادة الضبط" : "Reset layout",
     back: isAr ? "كل الجلسات" : "All sessions",
     size: isAr ? "الأبعاد" : "Size",
     file: isAr ? "الملف" : "File",
@@ -303,7 +318,12 @@ export function renderLessonDetail(lessonId) {
           <h1>${title}</h1>
           <code class="shell-file">${fileLabel}</code>
         </div>
-        <a class="shell-back" href="#/lessons">${icon("arrow")}<span>${labels.back}</span></a>
+        <div class="shell-bar-actions">
+          <button type="button" class="editor-tool-btn" id="layout-reset" title="${labels.resetLayout}" aria-label="${labels.resetLayout}">
+            ${icon("reset")} <span>${labels.resetLayout}</span>
+          </button>
+          <a class="shell-back" href="#/lessons">${icon("arrow")}<span>${labels.back}</span></a>
+        </div>
       </header>
 
       <div class="shell-grid">
@@ -327,6 +347,11 @@ export function renderLessonDetail(lessonId) {
           </div>
         </aside>
 
+        <div class="grid-split" data-col-split="rail" role="separator" aria-orientation="vertical" tabindex="0" aria-label="${labels.resizeRail}">
+          <span class="grid-split-grip" aria-hidden="true"></span>
+          <button type="button" class="grid-split-toggle" data-collapse="rail" aria-label="${labels.collapseRail}" aria-expanded="true">${icon("chevron")}</button>
+        </div>
+
         <section class="shell-stage" aria-label="${labels.original} / ${labels.processed}">
           <div class="image-thumb-strip" id="image-thumb-strip"></div>
 
@@ -340,15 +365,22 @@ export function renderLessonDetail(lessonId) {
                 ${icon("image")}
                 <span>${labels.uploadFirst}</span>
               </div>
-              <button type="button" class="image-zoom-btn" id="zoom-original-btn" style="display:none;" aria-label="${labels.zoomOriginal}">
-                ${icon("zoom")} <span>${labels.zoom}</span>
-              </button>
+              <div class="image-actions">
+                <button type="button" class="image-zoom-btn" id="zoom-original-btn" style="display:none;" aria-label="${labels.zoomOriginal}">
+                  ${icon("zoom")} <span>${labels.zoom}</span>
+                </button>
+                <button type="button" class="image-zoom-btn" id="expand-original-btn" style="display:none;" aria-label="${labels.expandOriginal}">
+                  ${icon("expand")} <span>${labels.expand}</span>
+                </button>
+              </div>
             </div>
             <div class="image-box-footer">
               <span>${labels.size}: <code id="original-dims">—</code></span>
               <span>${labels.file}: <code id="original-size">—</code></span>
             </div>
           </article>
+
+          <div class="stage-split" id="stage-split" role="separator" aria-orientation="vertical" tabindex="0" aria-label="${labels.resizePanels}"><span></span></div>
 
           <article class="image-box" id="processed-image-box">
             <div class="image-box-header">
@@ -360,9 +392,14 @@ export function renderLessonDetail(lessonId) {
                 ${icon("code")}
                 <span>${labels.runFirst}</span>
               </div>
-              <button type="button" class="image-zoom-btn" id="zoom-processed-btn" style="display:none;" aria-label="${labels.zoomProcessed}">
-                ${icon("zoom")} <span>${labels.zoom}</span>
-              </button>
+              <div class="image-actions">
+                <button type="button" class="image-zoom-btn" id="zoom-processed-btn" style="display:none;" aria-label="${labels.zoomProcessed}">
+                  ${icon("zoom")} <span>${labels.zoom}</span>
+                </button>
+                <button type="button" class="image-zoom-btn" id="expand-processed-btn" style="display:none;" aria-label="${labels.expandProcessed}">
+                  ${icon("expand")} <span>${labels.expand}</span>
+                </button>
+              </div>
             </div>
             <div class="image-box-footer">
               <span>${labels.processed}: <code id="processed-dims">—</code></span>
@@ -371,6 +408,11 @@ export function renderLessonDetail(lessonId) {
             </div>
           </article>
         </section>
+
+        <div class="grid-split" data-col-split="code" role="separator" aria-orientation="vertical" tabindex="0" aria-label="${labels.resizeCode}">
+          <span class="grid-split-grip" aria-hidden="true"></span>
+          <button type="button" class="grid-split-toggle" data-collapse="code" aria-label="${labels.collapseCode}" aria-expanded="true">${icon("chevron")}</button>
+        </div>
 
         <section class="shell-code" aria-labelledby="panel-code-heading">
           <div class="shell-code-head">
@@ -388,6 +430,21 @@ export function renderLessonDetail(lessonId) {
             <div class="editor-error-alert" id="editor-error-alert" role="alert"></div>
           </div>
         </section>
+      </div>
+
+      <div class="panel-expand" id="panel-expand" role="dialog" aria-modal="true" aria-labelledby="panel-expand-title" hidden>
+        <div class="panel-expand-head">
+          <span class="panel-expand-title" id="panel-expand-title"></span>
+          <div class="panel-expand-actions">
+            <button type="button" class="editor-tool-btn" id="panel-expand-fullscreen" aria-label="${labels.fullscreen}">
+              ${icon("fullscreen")} <span data-fs-label>${labels.fullscreen}</span>
+            </button>
+            <button type="button" class="editor-tool-btn" id="panel-expand-close" aria-label="${labels.closeView}">
+              ${icon("close")} <span>${labels.closeView}</span>
+            </button>
+          </div>
+        </div>
+        <div class="panel-expand-view"><img id="panel-expand-img" alt=""></div>
       </div>
 
       <div class="shell-aux" hidden aria-hidden="true">
@@ -459,6 +516,223 @@ export function bindLessonUploader(root, notify) {
   const procView = root.querySelector("#processed-image-view");
   const zoomOrigBtn = root.querySelector("#zoom-original-btn");
   const zoomProcBtn = root.querySelector("#zoom-processed-btn");
+
+  const expandOrigBtn = root.querySelector("#expand-original-btn");
+  const expandProcBtn = root.querySelector("#expand-processed-btn");
+  const expandOverlay = root.querySelector("#panel-expand");
+  const expandImage = root.querySelector("#panel-expand-img");
+  const expandTitle = root.querySelector("#panel-expand-title");
+  const expandFullBtn = root.querySelector("#panel-expand-fullscreen");
+  const expandCloseBtn = root.querySelector("#panel-expand-close");
+  const expandFsLabel = expandFullBtn ? expandFullBtn.querySelector("[data-fs-label]") : null;
+  const stageEl = root.querySelector(".shell-stage");
+  const stageSplit = root.querySelector("#stage-split");
+  const gridEl = root.querySelector(".shell-grid");
+  const railEl = root.querySelector(".shell-rail");
+  const codeEl = root.querySelector(".shell-code");
+  const layoutResetBtn = root.querySelector("#layout-reset");
+  let expandReturnFocus = null;
+
+  const isRTL = () => (document.documentElement.getAttribute("dir") || "").toLowerCase() === "rtl";
+
+  const closeExpand = () => {
+    if (!expandOverlay || expandOverlay.hidden) return;
+    if (document.fullscreenElement === expandOverlay && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+    expandOverlay.hidden = true;
+    const back = expandReturnFocus;
+    expandReturnFocus = null;
+    if (back && typeof back.focus === "function") back.focus();
+  };
+
+  const openExpand = (source, title, trigger) => {
+    if (!expandOverlay || !expandImage || !source) return;
+    expandImage.src = source;
+    expandImage.alt = title || "";
+    if (expandTitle) expandTitle.textContent = title || "";
+    expandOverlay.hidden = false;
+    expandReturnFocus = trigger || null;
+    if (expandCloseBtn) expandCloseBtn.focus();
+  };
+
+  if (expandCloseBtn) expandCloseBtn.addEventListener("click", closeExpand);
+  if (expandOverlay) {
+    expandOverlay.addEventListener("click", (event) => {
+      if (event.target === expandOverlay) closeExpand();
+    });
+  }
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && expandOverlay && !expandOverlay.hidden) closeExpand();
+  });
+  if (expandFullBtn && expandOverlay) {
+    expandFullBtn.addEventListener("click", () => {
+      if (document.fullscreenElement === expandOverlay) {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        return;
+      }
+      if (typeof expandOverlay.requestFullscreen === "function") {
+        expandOverlay.requestFullscreen().catch(() => {});
+      }
+    });
+    document.addEventListener("fullscreenchange", () => {
+      const active = document.fullscreenElement === expandOverlay;
+      if (expandFsLabel) expandFsLabel.textContent = active ? labels.exitFullscreen : labels.fullscreen;
+    });
+  }
+
+  // ---- Layout: resizable columns, resizable image panels, remembered ----
+  const LAYOUT_KEY = "mm-lab-layout";
+  const LAYOUT_DEFAULTS = { rail: 0, code: 0, stage: 50, railCollapsed: false, codeCollapsed: false };
+  const layout = Object.assign({}, LAYOUT_DEFAULTS);
+  try { Object.assign(layout, JSON.parse(localStorage.getItem(LAYOUT_KEY) || "{}")); } catch (error) { /* start from the defaults */ }
+  const saveLayout = () => {
+    try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch (error) { /* storage may be unavailable */ }
+  };
+
+  const gridWidth = () => (gridEl && gridEl.clientWidth) || window.innerWidth || 1280;
+  const clampRail = (value) => Math.round(Math.min(Math.max(value, 170), Math.min(560, gridWidth() * 0.46)));
+  const clampCode = (value) => Math.round(Math.min(Math.max(value, 300), Math.max(340, gridWidth() * 0.62)));
+
+  const syncCollapseButtons = () => {
+    root.querySelectorAll("[data-collapse]").forEach((button) => {
+      const collapsed = button.dataset.collapse === "rail" ? layout.railCollapsed : layout.codeCollapsed;
+      button.setAttribute("aria-expanded", collapsed ? "false" : "true");
+      button.classList.toggle("is-collapsed", Boolean(collapsed));
+    });
+  };
+
+  const applyLayout = () => {
+    if (!gridEl || !railEl || !codeEl) return;
+    if (window.innerWidth <= 1240) {
+      gridEl.style.gridTemplateColumns = "";
+      railEl.classList.remove("is-collapsed");
+      codeEl.classList.remove("is-collapsed");
+      syncCollapseButtons();
+      return;
+    }
+    if (!layout.rail) layout.rail = Math.round(railEl.getBoundingClientRect().width) || 290;
+    if (!layout.code) layout.code = Math.round(codeEl.getBoundingClientRect().width) || 520;
+    layout.rail = clampRail(layout.rail);
+    layout.code = clampCode(layout.code);
+    const railWidth = layout.railCollapsed ? 0 : layout.rail;
+    const codeWidth = layout.codeCollapsed ? 0 : layout.code;
+    gridEl.style.gridTemplateColumns = `${railWidth}px 10px minmax(0, 1fr) 10px ${codeWidth}px`;
+    railEl.classList.toggle("is-collapsed", Boolean(layout.railCollapsed));
+    codeEl.classList.toggle("is-collapsed", Boolean(layout.codeCollapsed));
+    syncCollapseButtons();
+  };
+
+  root.querySelectorAll("[data-col-split]").forEach((handle) => {
+    const which = handle.dataset.colSplit;
+    let drag = null;
+    const widthOf = () => (which === "rail" ? railEl : codeEl).getBoundingClientRect().width;
+    handle.addEventListener("pointerdown", (event) => {
+      if (event.target.closest("[data-collapse]")) return;
+      drag = { x: event.clientX, width: widthOf() };
+      handle.classList.add("is-dragging");
+      handle.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    handle.addEventListener("pointermove", (event) => {
+      if (!drag) return;
+      const delta = (event.clientX - drag.x) * (isRTL() ? -1 : 1);
+      if (which === "rail") layout.rail = clampRail(drag.width + delta);
+      else layout.code = clampCode(drag.width - delta);
+      applyLayout();
+    });
+    const endDrag = (event) => {
+      if (!drag) return;
+      drag = null;
+      handle.classList.remove("is-dragging");
+      if (handle.hasPointerCapture?.(event.pointerId)) handle.releasePointerCapture(event.pointerId);
+      saveLayout();
+    };
+    handle.addEventListener("pointerup", endDrag);
+    handle.addEventListener("pointercancel", endDrag);
+    handle.addEventListener("keydown", (event) => {
+      const step = event.key === "ArrowLeft" ? -24 : event.key === "ArrowRight" ? 24 : 0;
+      if (!step) return;
+      event.preventDefault();
+      const delta = isRTL() ? -step : step;
+      if (which === "rail") layout.rail = clampRail(widthOf() + delta);
+      else layout.code = clampCode(widthOf() - delta);
+      applyLayout();
+      saveLayout();
+    });
+  });
+
+  root.querySelectorAll("[data-collapse]").forEach((button) => {
+    button.addEventListener("pointerdown", (event) => event.stopPropagation());
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (button.dataset.collapse === "rail") layout.railCollapsed = !layout.railCollapsed;
+      else layout.codeCollapsed = !layout.codeCollapsed;
+      applyLayout();
+      saveLayout();
+    });
+  });
+
+  if (layoutResetBtn) {
+    layoutResetBtn.addEventListener("click", () => {
+      Object.assign(layout, LAYOUT_DEFAULTS);
+      if (gridEl) gridEl.style.gridTemplateColumns = "";
+      if (stageEl) stageEl.style.gridTemplateColumns = "";
+      if (railEl) railEl.classList.remove("is-collapsed");
+      if (codeEl) codeEl.classList.remove("is-collapsed");
+      try { localStorage.removeItem(LAYOUT_KEY); } catch (error) { /* ignore */ }
+      syncCollapseButtons();
+    });
+  }
+
+  // ---- Original and Output share the stage width ----
+  const clampStage = (value) => Math.min(Math.max(value, 24), 76);
+  const applyStageSplit = (value) => {
+    if (!stageEl) return;
+    const pct = clampStage(value);
+    layout.stage = pct;
+    stageEl.style.gridTemplateColumns = `${pct}fr 10px ${100 - pct}fr`;
+  };
+  if (stageSplit && stageEl) {
+    applyStageSplit(layout.stage || 50);
+    let drag = null;
+    stageSplit.addEventListener("pointerdown", (event) => {
+      drag = { x: event.clientX, stage: layout.stage || 50 };
+      stageSplit.classList.add("is-dragging");
+      stageSplit.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    stageSplit.addEventListener("pointermove", (event) => {
+      if (!drag) return;
+      const width = stageEl.clientWidth || 1;
+      const delta = ((event.clientX - drag.x) / width) * 100 * (isRTL() ? -1 : 1);
+      applyStageSplit(drag.stage + delta);
+    });
+    const endDrag = (event) => {
+      if (!drag) return;
+      drag = null;
+      stageSplit.classList.remove("is-dragging");
+      if (stageSplit.hasPointerCapture?.(event.pointerId)) stageSplit.releasePointerCapture(event.pointerId);
+      saveLayout();
+    };
+    stageSplit.addEventListener("pointerup", endDrag);
+    stageSplit.addEventListener("pointercancel", endDrag);
+    stageSplit.addEventListener("keydown", (event) => {
+      const step = event.key === "ArrowLeft" ? -3 : event.key === "ArrowRight" ? 3 : 0;
+      if (!step) return;
+      event.preventDefault();
+      applyStageSplit((layout.stage || 50) + (isRTL() ? -step : step));
+      saveLayout();
+    });
+  }
+
+  let layoutResizeTimer = 0;
+  window.addEventListener("resize", () => {
+    clearTimeout(layoutResizeTimer);
+    layoutResizeTimer = setTimeout(() => { if (gridEl) applyLayout(); }, 150);
+  });
+
+  applyLayout();
   const origDims = root.querySelector("#original-dims");
   const origSize = root.querySelector("#original-size");
   const procDims = root.querySelector("#processed-dims");
@@ -513,6 +787,7 @@ export function bindLessonUploader(root, notify) {
         origView.innerHTML = `${icon("image")}<span>${isAr ? "ارفع صورة لبدء العمل" : "Upload an image to start"}</span>`;
       }
       if (zoomOrigBtn) zoomOrigBtn.style.display = "none";
+      if (expandOrigBtn) expandOrigBtn.style.display = "none";
       if (origDims) origDims.textContent = "—";
       if (origSize) origSize.textContent = "—";
       if (imageSelect) {
@@ -539,6 +814,10 @@ export function bindLessonUploader(root, notify) {
     // Render original image view
     if (cur && origView) {
       origView.innerHTML = `<img src="${cur.url}" alt="${escapeHTML(cur.file.name)}" id="active-orig-img">`;
+      if (expandOrigBtn) {
+        expandOrigBtn.style.display = "inline-flex";
+        expandOrigBtn.onclick = () => openExpand(cur.url, cur.file.name, expandOrigBtn);
+      }
       if (zoomOrigBtn) {
         zoomOrigBtn.style.display = "inline-flex";
         zoomOrigBtn.onclick = () => openLightbox({
@@ -649,6 +928,7 @@ export function bindLessonUploader(root, notify) {
     if (!state.lastPayload || !item) {
       if (procView) procView.innerHTML = `${icon("code")}<span>${isAr ? "اختر عملية واضغط تشغيل لعرض الناتج" : "Select operation and press Run"}</span>`;
       if (zoomProcBtn) zoomProcBtn.style.display = "none";
+      if (expandProcBtn) expandProcBtn.style.display = "none";
       if (procDims) procDims.textContent = "—";
       if (procChannels) procChannels.textContent = "—";
       if (scaleNote) { scaleNote.hidden = true; scaleNote.textContent = ""; }
@@ -695,6 +975,15 @@ export function bindLessonUploader(root, notify) {
           <div class="cmyk-values">${payload.cmyk_values.map((v, i) => `<span><small>${["C","M","Y","K"][i]}</small><b>${Number(v).toFixed(4)}</b></span>`).join("")}</div>
         </div>`;
       if (zoomProcBtn) zoomProcBtn.style.display = "none";
+    }
+
+    if (expandProcBtn) {
+      if (processedSrc) {
+        expandProcBtn.style.display = "inline-flex";
+        expandProcBtn.onclick = () => openExpand(processedSrc, label, expandProcBtn);
+      } else {
+        expandProcBtn.style.display = "none";
+      }
     }
 
     const outShape = payload.output?.shape || [];

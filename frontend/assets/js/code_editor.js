@@ -97,6 +97,7 @@ export function createCodeEditor(options = {}) {
     problems: (count) => `${count} error${count === 1 ? "" : "s"}`,
     cursor: (line, column) => `Ln ${line}, Col ${column}`,
     terminal: "Output",
+    resizeOutput: "Resize the output",
     ...labels
   };
 
@@ -158,6 +159,7 @@ export function createCodeEditor(options = {}) {
           <span class="vs-status-item">LF</span>
         </div>
       </div>
+      <div class="vs-split" data-split role="separator" aria-orientation="horizontal" tabindex="0" aria-label="${text.resizeOutput}"><span></span></div>
       <div class="vs-terminal" data-terminal hidden>
         <div class="vs-terminal-header"><span data-terminal-title>${text.terminal}</span></div>
         <div class="vs-terminal-body" data-terminal-body></div>
@@ -179,6 +181,7 @@ export function createCodeEditor(options = {}) {
   const runLabel = mount.querySelector("[data-run-label]");
   const breadcrumbSymbol = mount.querySelector("[data-breadcrumb-symbol]");
   const breadcrumbSession = mount.querySelector("[data-breadcrumb-session]");
+  const splitHandle = mount.querySelector("[data-split]");
   const terminal = mount.querySelector("[data-terminal]");
   const terminalBody = mount.querySelector("[data-terminal-body]");
   const terminalTitle = mount.querySelector("[data-terminal-title]");
@@ -187,6 +190,62 @@ export function createCodeEditor(options = {}) {
   let original = "";
   let dirty = false;
   let busy = false;
+
+  const OUTPUT_HEIGHT_KEY = "mm-lab-output-height";
+  const outputBounds = () => {
+    const editorHeight = root.clientHeight || 520;
+    return { min: 140, max: Math.max(180, editorHeight - 190) };
+  };
+  const applyOutputHeight = (value, persist) => {
+    const { min, max } = outputBounds();
+    const height = Math.round(Math.min(Math.max(value, min), max));
+    terminal.style.height = `${height}px`;
+    if (persist) {
+      try { localStorage.setItem(OUTPUT_HEIGHT_KEY, String(height)); } catch (error) { /* storage may be unavailable */ }
+    }
+    return height;
+  };
+  const restoreOutputHeight = () => {
+    let saved = 0;
+    try { saved = Number(localStorage.getItem(OUTPUT_HEIGHT_KEY)) || 0; } catch (error) { saved = 0; }
+    if (saved) applyOutputHeight(saved, false);
+  };
+  const setTerminalVisible = (visible) => {
+    terminal.hidden = !visible;
+    if (splitHandle) splitHandle.classList.toggle("is-visible", visible);
+    if (visible) restoreOutputHeight();
+  };
+
+  if (splitHandle) {
+    let drag = null;
+    splitHandle.addEventListener("pointerdown", (event) => {
+      if (terminal.hidden) return;
+      drag = { y: event.clientY, height: terminal.getBoundingClientRect().height };
+      splitHandle.classList.add("is-dragging");
+      splitHandle.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    splitHandle.addEventListener("pointermove", (event) => {
+      if (!drag) return;
+      applyOutputHeight(drag.height - (event.clientY - drag.y), false);
+    });
+    const endDrag = (event) => {
+      if (!drag) return;
+      drag = null;
+      splitHandle.classList.remove("is-dragging");
+      if (splitHandle.hasPointerCapture?.(event.pointerId)) splitHandle.releasePointerCapture(event.pointerId);
+      applyOutputHeight(terminal.getBoundingClientRect().height, true);
+    };
+    splitHandle.addEventListener("pointerup", endDrag);
+    splitHandle.addEventListener("pointercancel", endDrag);
+    splitHandle.addEventListener("keydown", (event) => {
+      if (terminal.hidden) return;
+      const step = event.key === "ArrowUp" ? 24 : event.key === "ArrowDown" ? -24 : 0;
+      if (!step) return;
+      event.preventDefault();
+      applyOutputHeight(terminal.getBoundingClientRect().height + step, true);
+    });
+  }
 
   const renderGutter = () => {
     const total = countLines(input.value);
@@ -320,16 +379,16 @@ export function createCodeEditor(options = {}) {
       root.classList.toggle("has-problems", count > 0);
     },
     showTerminal(title) {
-      terminal.hidden = false;
+      setTerminalVisible(true);
       terminalTitle.textContent = title || text.terminal;
       terminalBody.innerHTML = "";
     },
     hideTerminal() {
-      terminal.hidden = true;
+      setTerminalVisible(false);
       terminalBody.innerHTML = "";
     },
     setTerminalHTML(html) {
-      terminal.hidden = false;
+      setTerminalVisible(true);
       terminalBody.innerHTML = html;
     },
     focus: () => input.focus(),
