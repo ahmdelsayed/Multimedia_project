@@ -74,13 +74,55 @@ const dictionaries = {
   }
 };
 
+const documentMeta = {
+  en: {
+    title: "Multimedia Lab: image processing with OpenCV and NumPy",
+    description: "A hands-on lab for the Multimedia Systems course. Run the instructor's own OpenCV and NumPy code on your images across Sessions 04 to 07, and read the source behind every result.",
+    socialTitle: "Multimedia Lab: image processing with OpenCV and NumPy",
+    socialDescription: "Run the instructor's own OpenCV and NumPy code on your images across Sessions 04 to 07, and read the source behind every result.",
+    imageAlt: "Multimedia Lab: the four-square mark on a dark card, with the line Understand the image, one pixel at a time.",
+    locale: "en_US",
+    alternate: "ar_AR"
+  },
+  ar: {
+    title: "معمل الوسائط المتعددة: معالجة الصور بـ OpenCV وNumPy",
+    description: "معمل تطبيقي لمقرر الوسائط المتعددة: شغّل كود المحاضر بـ OpenCV وNumPy على صورك في الجلسات 04 إلى 07، واطّلع على المصدر وراء كل نتيجة.",
+    socialTitle: "معمل الوسائط المتعددة: معالجة الصور بـ OpenCV وNumPy",
+    socialDescription: "شغّل كود المحاضر بـ OpenCV وNumPy على صورك في الجلسات 04 إلى 07، واطّلع على المصدر وراء كل نتيجة.",
+    imageAlt: "معمل الوسائط المتعددة: شعار المربعات الأربعة على بطاقة داكنة.",
+    locale: "ar_AR",
+    alternate: "en_US"
+  }
+};
+
 let currentLanguage = "en";
+
+function setMetaContent(selector, value) {
+  const node = document.querySelector(selector);
+  if (node && value) node.setAttribute("content", value);
+}
+
+export function applyDocumentMeta() {
+  const meta = documentMeta[currentLanguage] || documentMeta.en;
+  document.title = meta.title;
+  setMetaContent('meta[name="description"]', meta.description);
+  setMetaContent('meta[property="og:title"]', meta.socialTitle);
+  setMetaContent('meta[property="og:description"]', meta.socialDescription);
+  setMetaContent('meta[property="og:locale"]', meta.locale);
+  setMetaContent('meta[property="og:locale:alternate"]', meta.alternate);
+  setMetaContent('meta[property="og:image:alt"]', meta.imageAlt);
+  setMetaContent('meta[name="twitter:title"]', meta.socialTitle);
+  setMetaContent('meta[name="twitter:description"]', meta.socialDescription);
+  setMetaContent('meta[name="twitter:image:alt"]', meta.imageAlt);
+}
+
 
 export function getLanguage() { return currentLanguage; }
 export function setLanguage(language) {
   currentLanguage = language === "ar" ? "ar" : "en";
   document.documentElement.lang = currentLanguage;
   document.documentElement.dir = currentLanguage === "ar" ? "rtl" : "ltr";
+  applyDocumentMeta();
   document.querySelectorAll("[data-i18n]").forEach((element) => {
     const key = element.dataset.i18n;
     if (dictionaries[currentLanguage][key]) element.textContent = dictionaries[currentLanguage][key];

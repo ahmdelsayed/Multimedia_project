@@ -1,0 +1,110 @@
+/* Motion for the Multimedia Lab site.
+   One restrained movement language: content settles into place when a view
+   opens, cards lift a couple of pixels under the pointer, and nothing moves
+   inside the code editor or the result panels. Every animation is switched
+   off when the visitor asks for reduced motion. */
+
+@keyframes ml-rise {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ml-settle {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ml-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* A view opening: the page body and the hero copy settle in together. */
+#app-view > * {
+  animation: ml-rise .5s cubic-bezier(.2, .7, .2, 1) backwards;
+}
+#app-view > *:nth-child(2) { animation-delay: .05s; }
+#app-view > *:nth-child(3) { animation-delay: .1s; }
+#app-view > *:nth-child(4) { animation-delay: .15s; }
+
+.hero-copy > * { animation: ml-settle .45s cubic-bezier(.2, .7, .2, 1) backwards; }
+.hero-copy > *:nth-child(2) { animation-delay: .06s; }
+.hero-copy > *:nth-child(3) { animation-delay: .12s; }
+.hero-copy > *:nth-child(4) { animation-delay: .18s; }
+
+/* Cards arrive in a short stagger, like a deck being dealt. */
+.lesson-card,
+.operation-card,
+.image-thumb-card {
+  animation: ml-settle .4s cubic-bezier(.2, .7, .2, 1) backwards;
+}
+.lesson-card:nth-child(2), .operation-card:nth-child(2) { animation-delay: .05s; }
+.lesson-card:nth-child(3), .operation-card:nth-child(3) { animation-delay: .1s; }
+.lesson-card:nth-child(4), .operation-card:nth-child(4) { animation-delay: .15s; }
+.operation-card:nth-child(5) { animation-delay: .2s; }
+.operation-card:nth-child(6) { animation-delay: .25s; }
+.operation-card:nth-child(7) { animation-delay: .3s; }
+.operation-card:nth-child(8) { animation-delay: .35s; }
+
+.pending-panel,
+.app-boot-panel {
+  animation: ml-fade .45s ease backwards;
+}
+
+/* Pointer feedback: a small lift, and a pressed button that answers back. */
+.image-thumb-card { transition: transform .2s cubic-bezier(.2, .7, .2, 1), border-color .2s, box-shadow .2s; }
+.button,
+.button-primary,
+.editor-tool-btn,
+.topnav-session {
+  transition: transform .16s cubic-bezier(.2, .7, .2, 1), background-color .2s, border-color .2s, color .2s, box-shadow .2s;
+}
+@media (hover: hover) {
+  .image-thumb-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-soft); }
+  .button:hover,
+  .button-primary:hover { transform: translateY(-1px); }
+}
+.button:active,
+.button-primary:active,
+.operation-card:active { transform: translateY(1px); }
+
+/* Working surfaces stay still: no motion on the editor, the images or the
+   operation results, so nothing shifts while someone is reading or typing. */
+.shell-editor,
+.shell-editor *,
+.vs-editor,
+.vs-editor *,
+.shell-stage,
+.shell-stage *,
+.operation-output,
+.operation-output *,
+.image-stage,
+.image-stage * {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app-view > *,
+  .hero-copy > *,
+  .lesson-card,
+  .operation-card,
+  .image-thumb-card,
+  .pending-panel,
+  .app-boot-panel {
+    animation: none !important;
+  }
+  .button,
+  .button-primary,
+  .image-thumb-card,
+  .operation-card,
+  .editor-tool-btn,
+  .topnav-session {
+    transition: none !important;
+  }
+  .image-thumb-card:hover,
+  .button:hover,
+  .button-primary:hover,
+  .button:active,
+  .button-primary:active,
+  .operation-card:active { transform: none !important; }
+}
