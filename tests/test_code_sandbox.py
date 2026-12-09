@@ -186,6 +186,6 @@ def test_editor_scales_a_large_photo_and_says_so():
     result = run_student_code("print(img.shape)", encoded.tobytes(), "big.png")
     assert result["ok"] is True, result["error"]
     assert result["image_scale"]["scaled"] is True
-    assert result["image_scale"]["working_width"] == 1600
-    assert "(240, 1600, 3)" in result["stdout"]
+    assert result["image_scale"]["working_width"] == 1200
+    assert "(180, 1200, 3)" in result["stdout"]
 

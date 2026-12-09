@@ -44,8 +44,10 @@ STUDENT_FILENAME = "<student-code>"
 ADDRESS_SPACE_LIMIT = 900 * 1024 * 1024
 # The instructor's colour maths is float64 and needs about 135 MB per megapixel.
 # The uploaded image is capped to this longest side so a phone photo fits inside
-# the address-space ceiling above.
-MAX_EDITOR_SIDE = 1600
+# the address-space ceiling above. The editor caps lower than the operation path
+# because the CMYK excerpt renders four matplotlib panels, and at 1600 px that
+# rendering alone ran past the wall-clock limit on a small container.
+MAX_EDITOR_SIDE = 1200
 CPU_SECONDS = 4
 FILE_SIZE_LIMIT = 8 * 1024 * 1024
 
