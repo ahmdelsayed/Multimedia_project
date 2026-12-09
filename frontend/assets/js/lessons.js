@@ -82,45 +82,173 @@ function operationIcon(operation) {
   return "layers";
 }
 
+function mixColor(from, to, ratio) {
+  const parse = (hex) => [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
+  const fromRGB = parse(from);
+  const toRGB = parse(to);
+  const weight = Math.min(1, Math.max(0, ratio));
+  const channel = (index) => Math.round(fromRGB[index] + (toRGB[index] - fromRGB[index]) * weight);
+  return `rgb(${channel(0)}, ${channel(1)}, ${channel(2)})`;
+}
+
+function pixelGrid(x, y, cols, rows, cell, gap, pattern) {
+  let markup = "";
+  for (let row = 0; row < rows; row += 1) {
+    for (let col = 0; col < cols; col += 1) {
+      markup += `<rect x="${(x + col * (cell + gap)).toFixed(1)}" y="${(y + row * (cell + gap)).toFixed(1)}" width="${cell}" height="${cell}" rx="${Math.max(1.4, cell * 0.24).toFixed(1)}" fill="${pattern(col, row)}"/>`;
+    }
+  }
+  return markup;
+}
+
+function quantizedDisc(col, row, cols, rows) {
+  const dx = (col + 0.5) / cols - 0.5;
+  const dy = (row + 0.5) / rows - 0.5;
+  const distance = Math.hypot(dx, dy);
+  if (distance < 0.22) return "#f4b942";
+  if (distance < 0.34) return "rgba(244,185,66,.78)";
+  if (distance < 0.45) return "rgba(234,106,133,.72)";
+  if (distance < 0.56) return "rgba(98,169,212,.52)";
+  return "rgba(255,255,255,.08)";
+}
+
+function svgFrame(label, body) {
+  return `<svg viewBox="0 0 420 330" role="img" aria-label="${label}" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="heroCard" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#202d41"/><stop offset="1" stop-color="#151f2e"/></linearGradient></defs>
+    <rect x="0.5" y="0.5" width="419" height="329" rx="24" fill="url(#heroCard)" stroke="rgba(255,255,255,.08)"/>
+    ${body}
+  </svg>`;
+}
+
+function heroArt() {
+  const heights = [16, 26, 40, 58, 76, 66, 48, 34, 22, 14];
+  const bars = heights.map((height, index) => {
+    const fill = index > 6 ? "rgba(98,169,212,.6)" : index > 4 ? "rgba(234,106,133,.65)" : "rgba(244,185,66,.88)";
+    return `<rect x="${214 + index * 18}" y="${(178 - height).toFixed(1)}" width="12" height="${height}" rx="3" fill="${fill}"/>`;
+  }).join("");
+  const steps = [300, 300, 277, 277, 254, 254, 231, 231];
+  const stepPath = steps.map((y, index) => `${index === 0 ? "M" : "L"}${12 + index * 56} ${y}`).join(" ");
+  const stepDots = steps
+    .map((y, index) => (index % 2 === 0 ? `<circle cx="${12 + index * 56}" cy="${y}" r="3.2" fill="#f4b942"/>` : ""))
+    .join("");
+  return svgFrame(
+    "Pixel matrix, intensity histogram and quantisation levels",
+    `<g direction="ltr" style="direction:ltr">
+      ${pixelGrid(14, 16, 7, 7, 20, 4, (col, row) => quantizedDisc(col, row, 7, 7))}
+      <text x="14" y="200" fill="#8795a8" font-family="Inter, sans-serif" font-size="8" font-weight="700" letter-spacing="1.4">PIXEL MATRIX</text>
+      ${bars}
+      <text x="214" y="200" fill="#8795a8" font-family="Inter, sans-serif" font-size="8" font-weight="700" letter-spacing="1.4">HISTOGRAM</text>
+      <line x1="14" y1="216" x2="406" y2="216" stroke="rgba(255,255,255,.07)"/>
+      <path d="${stepPath}" fill="none" stroke="#f4b942" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".92"/>
+      ${stepDots}
+      <text x="14" y="318" fill="#8795a8" font-family="Inter, sans-serif" font-size="8" font-weight="700" letter-spacing="1.4">QUANTIZATION · 4 LEVELS</text>
+    </g>`
+  );
+}
+
+const sessionVisuals = {
+  "04": () => `<svg viewBox="0 0 300 120" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <g direction="ltr" style="direction:ltr">
+      ${pixelGrid(18, 24, 6, 6, 11, 3, (col, row) => quantizedDisc(col, row, 6, 6))}
+      <path d="M112 57h30m-8-7 8 7-8 7" fill="none" stroke="rgba(135,149,168,.75)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      ${pixelGrid(166, 18, 12, 12, 5, 2, (col, row) => quantizedDisc(col, row, 12, 12))}
+      <text x="18" y="112" fill="#8795a8" font-family="Inter, sans-serif" font-size="8" font-weight="700" letter-spacing="1.2">6 × 6</text>
+      <text x="166" y="112" fill="#8795a8" font-family="Inter, sans-serif" font-size="8" font-weight="700" letter-spacing="1.2">12 × 12</text>
+    </g>
+  </svg>`,
+  "05": () => {
+    const heights = [18, 30, 44, 62, 78, 70, 52, 36, 24, 14];
+    const bars = heights
+      .map((height, index) => `<rect x="${20 + index * 27}" y="${(84 - height).toFixed(1)}" width="16" height="${height}" rx="3" fill="${mixColor("#62a9d4", "#f4b942", index / 9)}"/>`)
+      .join("");
+    const ramp = Array.from({ length: 20 }, (_, index) => `<rect x="${(20 + index * 13).toFixed(1)}" y="95" width="13" height="13" fill="${mixColor("#0f1724", "#f3f4f6", index / 19)}"/>`).join("");
+    return `<svg viewBox="0 0 300 120" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${bars}${ramp}</svg>`;
+  },
+  "06": () => `<svg viewBox="0 0 300 120" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <g direction="ltr" style="direction:ltr">
+      <g style="mix-blend-mode:screen">
+        <rect x="32" y="22" width="58" height="58" rx="12" fill="#62a9d4" opacity=".85"/>
+        <rect x="72" y="22" width="58" height="58" rx="12" fill="#ea6a85" opacity=".85"/>
+        <rect x="112" y="22" width="58" height="58" rx="12" fill="#f4b942" opacity=".85"/>
+      </g>
+      <text x="53" y="98" fill="#8795a8" font-family="Inter, sans-serif" font-size="9" font-weight="800" letter-spacing="1.2">C</text>
+      <text x="93" y="98" fill="#8795a8" font-family="Inter, sans-serif" font-size="9" font-weight="800" letter-spacing="1.2">M</text>
+      <text x="133" y="98" fill="#8795a8" font-family="Inter, sans-serif" font-size="9" font-weight="800" letter-spacing="1.2">Y</text>
+      <path d="M192 51h22m-7-6 7 6-7 6" fill="none" stroke="rgba(135,149,168,.7)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="230" y="22" width="52" height="52" rx="11" fill="#0d1421" stroke="rgba(255,255,255,.16)"/>
+      <text x="248" y="98" fill="#8795a8" font-family="Inter, sans-serif" font-size="9" font-weight="800" letter-spacing="1.2">K</text>
+    </g>
+  </svg>`,
+  "07": () => {
+    const smooth = Array.from({ length: 40 }, (_, index) => `<rect x="${(20 + index * 6.5).toFixed(1)}" y="18" width="6.5" height="34" fill="${mixColor("#1b2535", "#f4b942", index / 39)}"/>`).join("");
+    const levels = [0, 1, 2, 3]
+      .map((level) => `<rect x="${20 + level * 65}" y="66" width="65" height="34" fill="${mixColor("#1b2535", "#f4b942", level / 3)}"/>`)
+      .join("");
+    return `<svg viewBox="0 0 300 120" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${smooth}${levels}</svg>`;
+  },
+  default: () => `<svg viewBox="0 0 300 120" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <g fill="none" stroke="rgba(244,185,66,.5)" stroke-width="1.6"><path d="m150 30 56 30-56 30-56-30Z"/><path d="m94 78 56 30 56-30"/></g>
+  </svg>`
+};
+
+function sessionVisual(lesson) {
+  const key = String(lesson.number).padStart(2, "0");
+  const build = sessionVisuals[key] || sessionVisuals.default;
+  return build();
+}
+
 function lessonCard(lesson, compact = false) {
   const title = lessonTitle(lesson);
   const description = lessonDescription(lesson);
-  return `<a class="lesson-card" href="#/lesson/${encodeURIComponent(lesson.id)}" aria-label="${t("openLesson")}: ${title}">
-    <div class="lesson-card-top"><span class="lesson-number">${escapeHTML(lesson.learningLabel || `L${lesson.number}`)}</span><span class="lesson-state"><i class="status-dot status-dot-warn"></i>${t("sourceFileFound")}</span></div>
-    <h3>${title}</h3><p>${description}</p>
-    <div class="lesson-card-bottom"><span class="lesson-meta">Session ${lesson.number} · ${escapeHTML(lesson.file || "")}</span><span class="circle-arrow">${icon("arrow")}</span></div>
+  return `<a class="lesson-card${compact ? " lesson-card-compact" : ""}" href="#/lesson/${encodeURIComponent(lesson.id)}" aria-label="${t("openLesson")}: ${title}">
+    <div class="lesson-visual">${sessionVisual(lesson)}</div>
+    <div class="lesson-card-body">
+      <div class="lesson-card-top"><span class="lesson-number">${escapeHTML(lesson.learningLabel || `L${lesson.number}`)}</span><span class="lesson-state"><i class="status-dot status-dot-warn"></i>${t("sourceFileFound")}</span></div>
+      <h3>${title}</h3>
+      <p>${description}</p>
+      <div class="lesson-card-bottom"><span class="lesson-meta">Session ${lesson.number} · ${escapeHTML(lesson.file || "")}</span><span class="circle-arrow">${icon("arrow")}</span></div>
+    </div>
   </a>`;
 }
 
 export function renderHome() {
-  const currentLanguage = getLanguage();
   const mainLessons = lessons.filter((lesson) => lesson.sourcePresent);
-  return `<section class="hero-panel">
-    <div class="hero-copy">
+  const startHref = mainLessons.length ? `#/lesson/${encodeURIComponent(mainLessons[0].id)}` : "#/lessons";
+  const facts = [
+    { icon: "layers", label: t("heroFactSessions") },
+    { icon: "code", label: t("heroFactSource") },
+    { icon: "chart", label: t("heroFactStack") }
+  ];
+  const flow = [
+    { title: t("stepUpload"), description: t("stepUploadDesc"), icon: "upload" },
+    { title: t("stepChooseOperation"), description: t("stepChooseOperationDesc"), icon: "layers" },
+    { title: t("stepUnderstand"), description: t("stepUnderstandDesc"), icon: "code" },
+    { title: t("stepExperiment"), description: t("stepExperimentDesc"), icon: "chart" }
+  ];
+  return `<section class="home-hero">
+    <div class="home-hero-copy">
       <span class="hero-kicker"><span></span>${t("heroKicker")}</span>
       <h1>${t("heroTitleA")}<br><em>${t("heroTitleB")}</em></h1>
       <p>${t("heroDescription")}</p>
       <div class="hero-actions">
-        <a class="button button-primary" href="#/lessons">${t("lessonsButton")} ${icon("arrow")}</a>
+        <a class="button button-primary" href="${startHref}">${t("heroPrimary")} ${icon("play")}</a>
+        <a class="button button-quiet" href="#/lessons">${t("heroSecondary")}</a>
       </div>
+      <div class="hero-facts">${facts.map((fact) => `<span>${icon(fact.icon)}${fact.label}</span>`).join("")}</div>
     </div>
-    <div class="hero-art" aria-hidden="true">
-      <div class="pixel-orbit">${Array.from({ length: 25 }, () => "<span></span>").join("")}</div>
-      <div class="art-tag tag-top"><span class="color-dots"><i></i><i></i><i></i></span> RGB <strong>→</strong> CMYK</div>
-      <div class="art-tag tag-bottom">PIXEL MATRIX <strong>· 2D</strong></div>
-    </div>
+    <div class="home-hero-art">${heroArt()}</div>
   </section>
 
   <section class="section-block">
     <div class="section-head"><div><h2>${t("lessonsTitle")}</h2><p>${t("lessonsSubtitle")}</p></div><a class="text-link" href="#/lessons">${t("viewAllLessons")} ${icon("arrow")}</a></div>
-    <div class="lesson-grid">${mainLessons.map((lesson) => lessonCard(lesson, true)).join("")}</div>
+    <div class="lesson-grid lesson-home-grid">${mainLessons.map((lesson) => lessonCard(lesson, true)).join("")}</div>
   </section>
 
-  <section class="learning-strip" aria-label="Learning process">
-    <div class="learning-step"><div class="step-index">01</div><div><strong>${t("stepUpload")}</strong><span>${t("stepUploadDesc")}</span></div></div>
-    <div class="learning-step"><div class="step-index">02</div><div><strong>${t("stepChooseOperation")}</strong><span>${t("stepChooseOperationDesc")}</span></div></div>
-    <div class="learning-step"><div class="step-index">03</div><div><strong>${t("stepUnderstand")}</strong><span>${t("stepUnderstandDesc")}</span></div></div>
-    <div class="learning-step"><div class="step-index">04</div><div><strong>${t("stepExperiment")}</strong><span>${t("stepExperimentDesc")}</span></div></div>
+  <section class="flow-section">
+    <div class="section-head"><div><h2>${t("howItWorksTitle")}</h2><p>${t("howItWorksSubtitle")}</p></div></div>
+    <ol class="flow-track">${flow
+      .map((step, index) => `<li class="flow-step"><span class="flow-index">0${index + 1}</span><span class="flow-icon">${icon(step.icon)}</span><strong>${step.title}</strong><p>${step.description}</p></li>`)
+      .join("")}</ol>
   </section>`;
 }
 

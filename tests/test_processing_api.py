@@ -33,7 +33,7 @@ def test_removed_project_features_have_no_routes_or_assets(client: TestClient):
     for removed_route in ("updates", "about", "team", "admin"):
         assert f"#/{removed_route}" not in page.text
     assert health.status_code == 200
-    assert health.json()["version"] == "0.10.0"
+    assert health.json()["version"] == "0.11.0"
     assert "admin_configured" not in health.json()
     for removed_path in (
         "/api/admin/lessons",
