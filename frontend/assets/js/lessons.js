@@ -691,7 +691,7 @@ export function bindLessonUploader(root, notify) {
     if (!stageEl) return;
     const pct = clampStage(value);
     layout.stage = pct;
-    stageEl.style.gridTemplateColumns = `${pct}fr 10px ${100 - pct}fr`;
+    stageEl.style.gridTemplateColumns = window.innerWidth <= 1000 ? "" : `${pct}fr 10px ${100 - pct}fr`;
   };
   if (stageSplit && stageEl) {
     applyStageSplit(layout.stage || 50);
@@ -729,7 +729,7 @@ export function bindLessonUploader(root, notify) {
   let layoutResizeTimer = 0;
   window.addEventListener("resize", () => {
     clearTimeout(layoutResizeTimer);
-    layoutResizeTimer = setTimeout(() => { if (gridEl) applyLayout(); }, 150);
+    layoutResizeTimer = setTimeout(() => { if (gridEl) applyLayout(); applyStageSplit(layout.stage || 50); }, 150);
   });
 
   applyLayout();
