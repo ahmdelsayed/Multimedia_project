@@ -677,8 +677,9 @@ export function bindLessonUploader(root, notify) {
     layoutResetBtn.addEventListener("click", () => {
       Object.assign(layout, LAYOUT_DEFAULTS);
       if (gridEl) gridEl.style.gridTemplateColumns = "";
-      if (stageEl) stageEl.style.gridTemplateColumns = "";
+      if (stageEl) { stageEl.style.gridTemplateColumns = ""; stageEl.style.gridTemplateRows = ""; }
       if (gridEl) applyLayout();
+      applyStageSplit(LAYOUT_DEFAULTS.stage);
       if (railEl) railEl.classList.remove("is-collapsed");
       if (codeEl) codeEl.classList.remove("is-collapsed");
       try { localStorage.removeItem(LAYOUT_KEY); } catch (error) { /* ignore */ }
@@ -686,28 +687,27 @@ export function bindLessonUploader(root, notify) {
     });
   }
 
-  // ---- Original and Output share the stage width ----
-  const clampStage = (value) => Math.min(Math.max(value, 24), 76);
+  // ---- Original and Output share the stage height ----
+  const clampStage = (value) => Math.min(Math.max(value, 20), 80);
   const applyStageSplit = (value) => {
     if (!stageEl) return;
     const pct = clampStage(value);
     layout.stage = pct;
-    stageEl.style.gridTemplateColumns = window.innerWidth <= 1000 ? "" : `${pct}fr 10px ${100 - pct}fr`;
+    stageEl.style.gridTemplateRows = `auto minmax(0, ${pct}fr) 10px minmax(0, ${100 - pct}fr)`;
   };
   if (stageSplit && stageEl) {
     applyStageSplit(layout.stage || 50);
     let drag = null;
     stageSplit.addEventListener("pointerdown", (event) => {
-      drag = { x: event.clientX, stage: layout.stage || 50 };
+      drag = { y: event.clientY, stage: layout.stage || 50 };
       stageSplit.classList.add("is-dragging");
       stageSplit.setPointerCapture(event.pointerId);
       event.preventDefault();
     });
     stageSplit.addEventListener("pointermove", (event) => {
       if (!drag) return;
-      const width = stageEl.clientWidth || 1;
-      const delta = ((event.clientX - drag.x) / width) * 100 * (isRTL() ? -1 : 1);
-      applyStageSplit(drag.stage + delta);
+      const height = stageEl.clientHeight || 1;
+      applyStageSplit(drag.stage + ((event.clientY - drag.y) / height) * 100);
     });
     const endDrag = (event) => {
       if (!drag) return;
@@ -719,10 +719,10 @@ export function bindLessonUploader(root, notify) {
     stageSplit.addEventListener("pointerup", endDrag);
     stageSplit.addEventListener("pointercancel", endDrag);
     stageSplit.addEventListener("keydown", (event) => {
-      const step = event.key === "ArrowLeft" ? -3 : event.key === "ArrowRight" ? 3 : 0;
+      const step = event.key === "ArrowUp" ? -3 : event.key === "ArrowDown" ? 3 : 0;
       if (!step) return;
       event.preventDefault();
-      applyStageSplit((layout.stage || 50) + (isRTL() ? -step : step));
+      applyStageSplit((layout.stage || 50) + step);
       saveLayout();
     });
   }

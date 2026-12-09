@@ -75,11 +75,11 @@
 @media (max-width: 1240px) {
   .shell-grid { grid-template-columns: 250px minmax(0, 1fr); height: auto; }
   .shell-code { grid-column: 1 / -1; height: 470px; }
-  .shell-stage { min-height: 330px; }
+  .shell-stage { min-height: 520px; }
 }
 @media (max-width: 820px) {
   .shell-grid { grid-template-columns: 1fr; }
-  .shell-stage { grid-template-columns: 1fr; grid-template-rows: auto minmax(240px, auto) minmax(240px, auto); }
+  .shell-stage { grid-template-columns: 1fr; grid-template-rows: auto minmax(220px, 1fr) 10px minmax(220px, 1fr); min-height: 500px; }
   .shell-code { height: 460px; }
   .shell-bar h1 { font-size: 13px; }
   .shell-back span { display: none; }
