@@ -58,7 +58,6 @@
   .lesson-grid.lesson-home-grid { grid-template-columns: 1fr; }
   .lesson-grid .reserved-card { grid-column: auto; }
   .lesson-card { min-height: 195px; }
-  .metadata-grid { grid-template-columns: repeat(2, 1fr); }
   .app-footer { flex-direction: column; gap: 4px; }
   .app-footer span:last-child { text-align: start; }
   .hero-actions .button { flex: 1; }

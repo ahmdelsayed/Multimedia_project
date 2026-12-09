@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.20.0
+
+- One image, and it lives in the Original panel. The "Add an image" card at the top of the operations column is gone, and so is the image dropdown under it: an empty Original panel is the upload target (click it or drop a file on it), and once a photo is loaded, clicking the image or the **Change image** button in its header replaces it. The thumbnail strip above the panels is gone too.
+- A single image instead of five: the multi-file picker, the five-image cap, the selection list and the per-image remove buttons are removed, along with their strings and styles. A new file replaces the loaded one in place.
+- The image is the same in every session. Sessions 04, 05, 06 and 07 all use the one loaded photo, and it survives a reload: the file is kept in the browser's IndexedDB (a photo is far larger than localStorage holds) under a single key, next to the layout preferences that were already remembered. Loading a different image clears any output that belonged to the old one.
+- No Python change: `sec4.py`, `sec5.py`, `sec6.py`, `sec7.py` and `app.py` stay byte-identical, and every operation and its output is unchanged.
+- Dead code from the removed multi-image flow is gone: the `#image-preview-area` block, its grid and metadata styles, the unused upload-zone styles, the `.select-field` rule, the thumbnail-strip styles and animations, and the strings only those surfaces used.
+- The layout rules are unchanged: Original above Output at every width, resizable and collapsible columns, full viewport height, nothing sticky but the top bar, narrow screens stacked.
+
 ## v0.19.6
 
 - The expanded image now fits inside its overlay instead of overflowing it: the view is one row of `minmax(0, 1fr)` so `max-height: 100%` resolves against the overlay, and the whole photo is visible at any window size. Esc and the backdrop still close it.

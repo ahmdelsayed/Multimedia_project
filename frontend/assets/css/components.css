@@ -91,27 +91,7 @@ html[dir="rtl"] .flow-step:not(:last-child)::after { transform: translateY(-50%)
 .mini-label { display: block; margin-bottom: 7px; color: #90a0b4; font-size: 9px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
 .muted-copy { color: var(--muted); font-size: 11px; line-height: 1.7; }
 /* Lesson upload */
-.upload-zone { display: grid; min-height: 195px; place-items: center; padding: 22px; border: 1px dashed #52627a; border-radius: 13px; background: rgba(11,18,32,.32); text-align: center; cursor: pointer; transition: border-color var(--transition), background var(--transition); }
-.upload-zone:hover, .upload-zone.drag-over { border-color: var(--accent); background: var(--accent-soft); }
-.upload-icon { display: grid; width: 46px; height: 46px; place-items: center; margin-bottom: 12px; border: 1px solid rgba(244,185,66,.2); border-radius: 14px; background: var(--accent-soft); color: var(--accent); }
-.upload-icon svg { width: 21px; height: 21px; }
-.upload-zone strong { display: block; font-size: 12px; }
-.upload-zone p { margin: 5px 0 9px; color: var(--muted); font-size: 10px; }
-.upload-zone .upload-hint { color: #748398; font-size: 9px; }
 .file-input-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
-.preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; margin-top: 14px; }
-.preview-item { overflow: hidden; border: 1px solid var(--border); border-radius: 11px; background: var(--bg-elevated); }
-.preview-image-wrap { position: relative; display: grid; height: 115px; place-items: center; overflow: hidden; background: #0c1421; }
-.preview-image-wrap img { width: 100%; height: 100%; object-fit: contain; }
-.preview-remove { position: absolute; top: 7px; inset-inline-end: 7px; display: grid; width: 25px; height: 25px; place-items: center; border: 1px solid rgba(255,255,255,.13); border-radius: 7px; background: rgba(11,18,32,.85); color: #fff; cursor: pointer; }
-.preview-remove svg { width: 13px; height: 13px; }
-.preview-info { padding: 9px 10px; }
-.preview-info strong { display: block; overflow: hidden; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
-.preview-info span { display: block; margin-top: 4px; color: var(--muted); font-size: 8px; }
-.metadata-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
-.metadata-cell { padding: 10px; border: 1px solid var(--border-soft); border-radius: 9px; background: rgba(255,255,255,.02); }
-.metadata-cell span { display: block; color: var(--muted); font-size: 8px; }
-.metadata-cell strong { display: block; margin-top: 4px; font-size: 11px; }
 .operation-empty { display: grid; min-height: 188px; place-items: center; padding: 24px; text-align: center; }
 .operation-empty .empty-symbol { display: grid; width: 45px; height: 45px; place-items: center; margin-bottom: 10px; border-radius: 13px; background: rgba(234,106,133,.1); color: var(--accent-2); }
 .operation-empty .empty-symbol svg { width: 21px; height: 21px; }
@@ -120,7 +100,6 @@ html[dir="rtl"] .flow-step:not(:last-child)::after { transform: translateY(-50%)
 .panel-title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .drag-handle { display: grid; width: 25px; height: 25px; place-items: center; border: 1px solid var(--border); border-radius: 7px; color: var(--muted); cursor: grab; }
 .drag-handle svg { width: 13px; height: 13px; }
-.select-field { width: 100%; min-height: 38px; padding: 0 10px; border: 1px solid var(--border); border-radius: 9px; outline: none; background: var(--bg-elevated); color: var(--text-soft); font-size: 10px; }
 /* Pending modules */
 .pending-panel { display: grid; min-height: 315px; place-items: center; padding: 34px; border: 1px solid var(--border); border-radius: 18px; background: radial-gradient(circle at 50% 0%, rgba(244,185,66,.07), transparent 50%), var(--surface); text-align: center; }
 .pending-panel h2 { margin: 0; font-size: 19px; }
@@ -516,6 +495,20 @@ html[dir="rtl"] .pending-panel p { line-height: 2; }
   height: 28px;
   color: var(--border);
 }
+.image-box-placeholder em {
+  display: block;
+  font-style: normal;
+  font-size: 10px;
+  color: var(--muted);
+  opacity: .8;
+}
+.image-box-placeholder.is-upload-target { cursor: pointer; }
+.image-box-view.is-drag-over { outline: 2px dashed var(--accent); outline-offset: -6px; }
+.image-box-view.is-drag-over .image-box-placeholder svg { color: var(--accent); }
+.image-box-head-actions { display: inline-flex; align-items: center; gap: 8px; }
+.image-change-btn { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: 1px solid var(--border-soft); border-radius: 7px; background: transparent; color: var(--text-soft); font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; transition: border-color var(--transition), color var(--transition), background var(--transition); }
+.image-change-btn:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.image-change-btn svg { width: 12px; height: 12px; color: var(--accent); }
 .image-box-footer {
   display: flex;
   align-items: center;
@@ -538,53 +531,6 @@ html[dir="rtl"] .pending-panel p { line-height: 2; }
   line-height: 1.3;
   color: var(--muted);
   opacity: 0.85;
-}
-
-/* Thumbnail strip */
-.image-thumb-strip {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding: 4px 0 8px;
-}
-.image-thumb-card {
-  position: relative;
-  flex: 0 0 72px;
-  height: 60px;
-  border: 1px solid var(--border-soft);
-  border-radius: 8px;
-  overflow: hidden;
-  cursor: pointer;
-  background: #090e18;
-  transition: all var(--transition);
-}
-.image-thumb-card.active {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-soft);
-}
-.image-thumb-card img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.image-thumb-del {
-  position: absolute;
-  top: 3px;
-  inset-inline-end: 3px;
-  display: grid;
-  width: 18px;
-  height: 18px;
-  place-items: center;
-  border-radius: 4px;
-  border: none;
-  background: rgba(0, 0, 0, 0.7);
-  color: #fff;
-  cursor: pointer;
-  padding: 0;
-}
-.image-thumb-del svg {
-  width: 10px;
-  height: 10px;
 }
 
 /* Panel B: Operations & Parameters */
@@ -1222,21 +1168,13 @@ html[dir="rtl"] .shell-back svg { transform: none; }
 
 .shell-grid { display: grid; flex: 1; grid-template-columns: 290px 10px minmax(0, 1fr) 10px minmax(500px, 1.05fr); gap: 11px; height: auto; min-height: 420px; }
 .shell-rail { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 11px; border: 1px solid var(--border-soft); border-radius: 14px; background: rgba(27,37,53,.5); }
-.shell-upload { display: flex; align-items: center; gap: 9px; padding: 9px 11px; border: 1px dashed #46566d; border-radius: 10px; background: rgba(11,18,32,.35); cursor: pointer; transition: border-color var(--transition), background var(--transition); }
-.shell-upload:hover, .shell-upload.drag-over { border-color: var(--accent); background: var(--accent-soft); }
-.shell-upload svg { width: 17px; height: 17px; flex: 0 0 17px; color: var(--accent); }
-.shell-upload strong { display: block; font-size: 11px; }
-.shell-upload em { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; font-style: normal; }
-.shell-field { display: grid; gap: 5px; }
-.shell-field .mini-label, .shell-ops .mini-label { margin: 0; }
+.shell-ops .mini-label { margin: 0; }
 .shell-ops { display: flex; flex: 1; flex-direction: column; gap: 7px; min-height: 0; }
 .shell-ops #lesson-operation-cards { min-height: 0; overflow-y: auto; padding-inline-end: 4px; }
 .shell-ops .operation-card-group h4 { display: none; }
 .shell-ops .operation-card-grid { grid-template-columns: 1fr; }
 .shell-ops .operation-card { min-height: 50px; }
 .shell-stage { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) 10px minmax(0, 1fr); gap: 9px; min-height: 0; }
-.shell-stage .image-thumb-strip { grid-column: 1 / -1; }
-.shell-stage .image-thumb-strip { flex: 0 0 auto; padding: 0; }
 .shell-stage .image-box { min-height: 0; }
 .shell-stage .image-box-view { flex: 1; min-height: 0; max-height: none; }
 .shell-stage .image-box-view { position: relative; }

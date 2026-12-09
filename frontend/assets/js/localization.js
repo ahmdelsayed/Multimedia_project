@@ -25,15 +25,12 @@ const dictionaries = {
     stepUpload: "Choose an image", stepUploadDesc: "Work with your own image files.", stepChooseOperation: "Choose an operation", stepChooseOperationDesc: "Select an operation available in the academic source.",
     stepUnderstand: "Understand the code", stepUnderstandDesc: "Follow the code and its explanation.", stepExperiment: "Review the result", stepExperimentDesc: "Inspect the processed image and its image data.",
     lessonsEyebrow: "COURSE LIBRARY", lessonsHeading: "Practical lessons", lessonsIntro: "The lesson list follows the project specification. Session names below are read from the source-file headers where available.", lessonDetail: "Lesson workspace", sourceNote: "Sessions 04–07 use the academic Python source files supplied for this project.",
-    uploadTitle: "Your image workspace", uploadDescription: "Choose up to five images. Previews stay in your browser; when you run a supported operation, the selected image is sent to your local FastAPI backend.",
-    dropTitle: "Drop images here or browse files", dropDescription: "PNG, JPG, JPEG, or WEBP · Up to 5 images", dropHint: "Upload an image, choose an available Session 04, 05, 06, or 07 operation, then run it",
-    selectedImages: "Selected images", noImages: "No images selected yet.", imageDimensions: "Dimensions", imagePixels: "Total pixels", imageSize: "File size",
     operationsTitle: "Lesson operations", operationsPending: "Session-specific operations",
     operationsDescription: "Session 04 image operations, Session 05 histograms, Session 06 CMY/CMYK processing, and Session 07 quantization are connected to the local API.",
     sourceBackedOperations: "Course operations",
     clipboardUnavailable: "Could not copy the code. Allow clipboard access and try again.",
-    backToLessons: "Back to lessons", operationSelected: "Operation selected and source code displayed. Press Run operation to process the image.", loadingOperations: "Loading operations from FastAPI…", imageLimitReached: "You can preview up to five images at a time.", invalidImage: "Choose a PNG, JPG, JPEG, or WEBP image.",
-    imageLoadError: "This image could not be previewed by the browser.", imageAdded: "Image added to the local preview.", imageRemoved: "Image removed from the preview.", breadcrumbHome: "Overview", notFound: "Page not found", notFoundDescription: "The requested view does not exist.",
+    backToLessons: "Back to lessons", invalidImage: "Choose a PNG, JPG, JPEG, or WEBP image.", imageAdded: "Image loaded. The same image is used in every session.",
+    imageLoadError: "This image could not be previewed by the browser.", breadcrumbHome: "Overview", notFound: "Page not found", notFoundDescription: "The requested view does not exist.",
     returnHome: "Return to overview"
   },
   ar: {
@@ -62,15 +59,12 @@ const dictionaries = {
     stepExperiment: "راجع النتيجة", stepExperimentDesc: "شوف الصورة الناتجة وبياناتها.", lessonsEyebrow: "مكتبة المقرر", lessonsHeading: "الدروس العملية",
     lessonsIntro: "قائمة الدروس تتبع مواصفات المشروع. أسماء الجلسات أدناه مأخوذة من عناوين ملفات المصدر عند توفرها.",
     lessonDetail: "مساحة الدرس", sourceNote: "تعتمد Sessions 04–07 على ملفات Python الأكاديمية المقدمة للمشروع.",
-    uploadTitle: "مساحة الصور الخاصة بك", uploadDescription: "اختَر حتى خمس صور. المعاينة بتفضل داخل المتصفح؛ وعند تنفيذ عملية مدعومة، الصورة المختارة بتتبعت إلى FastAPI المحلي على جهازك.",
-    dropTitle: "اسحب الصور هنا أو تصفّح الملفات", dropDescription: "PNG أو JPG أو JPEG أو WEBP · بحد أقصى 5 صور", dropHint: "ارفع صورة، واختار عملية متاحة من Session 04 أو 05 أو 06، ثم اضغط تنفيذ العملية",
-    selectedImages: "الصور المختارة", noImages: "لم يتم اختيار صور بعد.", imageDimensions: "الأبعاد", imagePixels: "إجمالي البكسلات", imageSize: "حجم الملف",
     operationsTitle: "عمليات الدرس", operationsPending: "عمليات خاصة بكل سكشن",
     operationsDescription: "عمليات الصور في Session 04 والمدرجات في Session 05 وتحويلات CMY/CMYK في Session 06 متصلة بالـ API المحلي.",
     sourceBackedOperations: "عمليات المقرر",
     clipboardUnavailable: "تعذر نسخ الكود. اسمح بالوصول إلى الحافظة ثم حاول مرة أخرى.",
-    backToLessons: "العودة للدروس", operationSelected: "تم اختيار العملية وعرض كود المحاضر. اضغط تنفيذ العملية لمعالجة الصورة.", loadingOperations: "جارٍ تحميل العمليات من FastAPI…", imageLimitReached: "يمكنك معاينة خمس صور كحد أقصى في المرة الواحدة.", invalidImage: "اختر صورة بصيغة PNG أو JPG أو JPEG أو WEBP.",
-    imageLoadError: "تعذرت معاينة هذه الصورة في المتصفح.", imageAdded: "تمت إضافة الصورة للمعاينة المحلية.", imageRemoved: "تمت إزالة الصورة من المعاينة.", breadcrumbHome: "نظرة عامة", notFound: "الصفحة غير موجودة", notFoundDescription: "العرض المطلوب غير متاح.", returnHome: "العودة للرئيسية"
+    backToLessons: "العودة للدروس", invalidImage: "اختر صورة بصيغة PNG أو JPG أو JPEG أو WEBP.", imageAdded: "تم تحميل الصورة، وهي نفسها في كل السكاشن.",
+    imageLoadError: "تعذرت معاينة هذه الصورة في المتصفح.", breadcrumbHome: "نظرة عامة", notFound: "الصفحة غير موجودة", notFoundDescription: "العرض المطلوب غير متاح.", returnHome: "العودة للرئيسية"
   }
 };
 

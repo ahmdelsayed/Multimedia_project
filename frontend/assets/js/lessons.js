@@ -271,10 +271,9 @@ export function renderLessonDetail(lessonId) {
 
   const fileLabel = escapeHTML(lesson.file || `sec${Number(sessionNumber)}.py`);
   const labels = {
-    addImage: isAr ? "أضف صورة" : "Add an image",
-    addHint: isAr ? "JPG · PNG · WEBP فقط · حتى 5 صور" : "JPG · PNG · WEBP only · up to 5 images",
-    image: isAr ? "الصورة" : "IMAGE",
-    imagePlaceholder: isAr ? "ارفع صورة أولًا" : "Upload an image first",
+    addImage: isAr ? "أضف صورة" : "Add image",
+    changeImage: isAr ? "تغيير الصورة" : "Change image",
+    uploadHint: isAr ? "اضغط هنا أو اسحب صورة وأفلتها" : "Click here or drop an image",
     operations: isAr ? "العمليات" : "OPERATIONS",
     loading: isAr ? "جارٍ تحميل العمليات..." : "Loading operations…",
     original: isAr ? "الصورة الأصلية" : "Original",
@@ -328,16 +327,7 @@ export function renderLessonDetail(lessonId) {
 
       <div class="shell-grid">
         <aside class="shell-rail" id="lesson-processing" data-session-number="${sessionNumber}">
-          <label class="shell-upload" id="upload-zone" for="lesson-image-input" tabindex="0">
-            <input class="file-input-hidden" id="lesson-image-input" type="file" accept="image/png,image/jpeg,image/webp" multiple>
-            ${icon("upload")}
-            <span><strong>${labels.addImage}</strong><em>${labels.addHint}</em></span>
-          </label>
-
-          <div class="shell-field">
-            <label class="mini-label" for="lesson-selected-image">${labels.image}</label>
-            <select id="lesson-selected-image" class="select-field" disabled><option value="">${labels.imagePlaceholder}</option></select>
-          </div>
+          <input class="file-input-hidden" id="lesson-image-input" type="file" accept="image/png,image/jpeg,image/webp">
 
           <div class="shell-ops">
             <span class="mini-label" id="lesson-operation-label">${labels.operations}</span>
@@ -353,17 +343,21 @@ export function renderLessonDetail(lessonId) {
         </div>
 
         <section class="shell-stage" aria-label="${labels.original} / ${labels.processed}">
-          <div class="image-thumb-strip" id="image-thumb-strip"></div>
-
           <article class="image-box" id="original-image-box">
             <div class="image-box-header">
               <span>${labels.original}</span>
-              <span class="lesson-state"><i class="status-dot"></i><span id="original-state-text">${labels.source}</span></span>
+              <span class="image-box-head-actions">
+                <button type="button" class="image-change-btn" id="change-image-btn" title="${labels.changeImage}">
+                  ${icon("upload")} <span id="change-image-label">${labels.addImage}</span>
+                </button>
+                <span class="lesson-state"><i class="status-dot"></i><span id="original-state-text">${labels.source}</span></span>
+              </span>
             </div>
-            <div class="image-box-view image-zoom-container">
-              <div id="original-image-view" class="image-box-placeholder">
+            <div class="image-box-view image-zoom-container" id="original-drop-zone">
+              <div id="original-image-view" class="image-box-placeholder is-upload-target">
                 ${icon("image")}
                 <span>${labels.uploadFirst}</span>
+                <em>${labels.uploadHint}</em>
               </div>
               <div class="image-actions">
                 <button type="button" class="image-zoom-btn" id="zoom-original-btn" style="display:none;" aria-label="${labels.zoomOriginal}">
@@ -448,7 +442,6 @@ export function renderLessonDetail(lessonId) {
       </div>
 
       <div class="shell-aux" hidden aria-hidden="true">
-        <div id="image-preview-area"></div>
         <div id="lesson-processing-output"></div>
         <strong id="lesson-code-source"></strong>
         <p id="lesson-code-explanation"></p>
@@ -487,17 +480,113 @@ function getLessonWorkspaceState(sessionNumber) {
   return lessonWorkspaceStates.get(sessionNumber);
 }
 
+// One image for the whole lab. The same photo follows the student into every
+// session, and it survives a reload: the file is kept in IndexedDB, because a
+// photo is far larger than localStorage can hold, under one fixed key.
+const IMAGE_DB_NAME = "mm-lab";
+const IMAGE_DB_STORE = "image";
+const IMAGE_DB_KEY = "current";
+const sharedImage = { item: null };
+let sharedImagePromise = null;
+
+function openImageDatabase() {
+  return new Promise((resolve, reject) => {
+    if (!globalThis.indexedDB) { reject(new Error("IndexedDB is unavailable.")); return; }
+    const request = globalThis.indexedDB.open(IMAGE_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const database = request.result;
+      if (!database.objectStoreNames.contains(IMAGE_DB_STORE)) database.createObjectStore(IMAGE_DB_STORE);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("IndexedDB is unavailable."));
+  });
+}
+
+async function withImageStore(mode, run) {
+  const database = await openImageDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const transaction = database.transaction(IMAGE_DB_STORE, mode);
+      const request = run(transaction.objectStore(IMAGE_DB_STORE));
+      transaction.oncomplete = () => resolve(request ? request.result : null);
+      transaction.onerror = () => reject(transaction.error || new Error("The stored image could not be read."));
+      transaction.onabort = () => reject(transaction.error || new Error("The stored image could not be read."));
+    });
+  } finally {
+    database.close();
+  }
+}
+
+const readStoredImage = () => withImageStore("readonly", (store) => store.get(IMAGE_DB_KEY));
+const writeStoredImage = (record) => withImageStore("readwrite", (store) => store.put(record, IMAGE_DB_KEY));
+const clearStoredImage = () => withImageStore("readwrite", (store) => store.delete(IMAGE_DB_KEY));
+
+// Every session shows the same photo, so one change updates them all.
+function applyImageToSessions(item) {
+  lessonWorkspaceStates.forEach((state) => {
+    state.selected = item ? [item] : [];
+    state.selectedImageId = item ? item.id : null;
+    if (!item || (state.lastImageId && state.lastImageId !== item.id)) {
+      state.lastPayload = null;
+      state.lastImageId = null;
+      state.lastOperationId = null;
+    }
+  });
+}
+
+function setSharedImage(item) {
+  if (sharedImage.item?.url) URL.revokeObjectURL(sharedImage.item.url);
+  sharedImage.item = item;
+  applyImageToSessions(item);
+  if (item) {
+    writeStoredImage({
+      id: item.id, name: item.file.name, type: item.file.type, lastModified: item.file.lastModified,
+      width: item.width, height: item.height, blob: item.file
+    }).catch(() => { /* the image still works on this page */ });
+  } else {
+    clearStoredImage().catch(() => { /* nothing stored to clear */ });
+  }
+}
+
+function ensureSharedImage() {
+  if (!sharedImagePromise) {
+    sharedImagePromise = (async () => {
+      try {
+        const record = await readStoredImage();
+        if (record && record.blob) {
+          const file = new File([record.blob], record.name || "image", { type: record.type || record.blob.type || "image/png" });
+          sharedImage.item = {
+            id: record.id || "lab-image",
+            file,
+            url: URL.createObjectURL(file),
+            width: Number(record.width) || 0,
+            height: Number(record.height) || 0
+          };
+        }
+      } catch (error) { /* no stored image: the panel starts empty */ }
+      applyImageToSessions(sharedImage.item);
+      return sharedImage.item;
+    })();
+  }
+  // Every view that opens later still gets the one image, so apply the current
+  // one again for any session state that did not exist when it was loaded.
+  return sharedImagePromise.then(() => {
+    applyImageToSessions(sharedImage.item);
+    return sharedImage.item;
+  });
+}
+
 export function bindLessonUploader(root, notify) {
   const input = root.querySelector("#lesson-image-input");
-  const zone = root.querySelector("#upload-zone");
-  const previewArea = root.querySelector("#image-preview-area");
-  if (!input || !zone) return () => {};
+  const dropZone = root.querySelector("#original-drop-zone");
+  if (!input || !dropZone) return () => {};
 
   const workspace = root.querySelector("#lesson-processing");
   const sessionNumber = workspace?.dataset.sessionNumber || null;
   const canProcess = !!sessionNumber;
   const apiSession = canProcess ? String(Number(sessionNumber)).padStart(2, "0") : null;
-  const imageSelect = root.querySelector("#lesson-selected-image");
+  const changeBtn = root.querySelector("#change-image-btn");
+  const changeLabel = root.querySelector("#change-image-label");
   let editor = null;
   const operationCards = root.querySelector("#lesson-operation-cards");
   const status = root.querySelector("#lesson-status");
@@ -511,7 +600,6 @@ export function bindLessonUploader(root, notify) {
   const guidance = root.querySelector("#lesson-operation-guidance");
 
   // Three-Panel UI elements
-  const thumbStrip = root.querySelector("#image-thumb-strip");
   const origView = root.querySelector("#original-image-view");
   const procView = root.querySelector("#processed-image-view");
   const zoomOrigBtn = root.querySelector("#zoom-original-btn");
@@ -783,37 +871,24 @@ export function bindLessonUploader(root, notify) {
   const draw = () => {
     const isAr = getLanguage() === "ar";
     if (state.selected.length === 0) {
-      if (thumbStrip) thumbStrip.innerHTML = "";
       if (origView) {
-        origView.innerHTML = `${icon("image")}<span>${isAr ? "ارفع صورة لبدء العمل" : "Upload an image to start"}</span>`;
+        origView.className = "image-box-placeholder is-upload-target";
+        origView.innerHTML = `${icon("image")}<span>${isAr ? "ارفع صورة لبدء العمل" : "Upload an image to start"}</span><em>${isAr ? "اضغط هنا أو اسحب صورة وأفلتها" : "Click here or drop an image"}</em>`;
       }
       if (zoomOrigBtn) zoomOrigBtn.style.display = "none";
       if (expandOrigBtn) expandOrigBtn.style.display = "none";
       if (origDims) origDims.textContent = "—";
       if (origSize) origSize.textContent = "—";
-      if (imageSelect) {
-        imageSelect.innerHTML = `<option value="">${isAr ? "ارفع صورة أولًا" : "Upload an image first"}</option>`;
-        imageSelect.disabled = true;
-      }
-      if (previewArea) previewArea.innerHTML = `<p class="muted-copy" style="margin:15px 0 0">${t("noImages")}</p>`;
+      if (changeLabel) changeLabel.textContent = isAr ? "أضف صورة" : "Add image";
       updateRunState();
       return;
     }
 
     const cur = selectedItem();
 
-    // Render thumbnail strip
-    if (thumbStrip) {
-      thumbStrip.innerHTML = state.selected.map((item) => `
-        <div class="image-thumb-card ${item.id === state.selectedImageId ? "active" : ""}" data-thumb-id="${item.id}" title="${escapeHTML(item.file.name)}">
-          <img src="${item.url}" alt="${escapeHTML(item.file.name)}">
-          <button type="button" class="image-thumb-del" data-remove-image="${item.id}" aria-label="${isAr ? "حذف" : "Remove"}">${icon("close")}</button>
-        </div>
-      `).join("");
-    }
-
-    // Render original image view
+    // Render original image view: the panel itself is the upload target
     if (cur && origView) {
+      origView.className = "image-box-placeholder is-filled";
       origView.innerHTML = `<img src="${cur.url}" alt="${escapeHTML(cur.file.name)}" id="active-orig-img">`;
       if (expandOrigBtn) {
         expandOrigBtn.style.display = "inline-flex";
@@ -832,23 +907,7 @@ export function bindLessonUploader(root, notify) {
       if (origSize) origSize.textContent = formatBytes(cur.file.size);
     }
 
-    // Sync select dropdown
-    if (imageSelect) {
-      imageSelect.innerHTML = state.selected.map((item) => `<option value="${item.id}">${escapeHTML(item.file.name)}</option>`).join("");
-      if (!state.selected.some((item) => item.id === state.selectedImageId)) state.selectedImageId = state.selected[0].id;
-      imageSelect.value = state.selectedImageId;
-      imageSelect.disabled = false;
-    }
-
-    // Compatibility preview grid for tests
-    if (previewArea) {
-      previewArea.innerHTML = `<span class="mini-label" style="margin-top:16px">${t("selectedImages")} · ${state.selected.length}/5</span><div class="preview-grid">${state.selected.map((item) => `
-        <article class="preview-item" data-preview-id="${item.id}">
-          <div class="preview-image-wrap"><img src="${item.url}" alt="${escapeHTML(item.file.name)}"><button class="preview-remove" type="button" data-remove-image="${item.id}" aria-label="${isAr ? "إزالة الصورة" : "Remove image"}">${icon("close")}</button></div>
-          <div class="preview-info"><strong title="${escapeHTML(item.file.name)}">${escapeHTML(item.file.name)}</strong><span>${item.width} × ${item.height} px · ${formatBytes(item.file.size)}</span>
-          <div class="metadata-grid"><div class="metadata-cell"><span>${t("imageDimensions")}</span><strong>${item.width}×${item.height}</strong></div><div class="metadata-cell"><span>${t("imagePixels")}</span><strong>${(item.width * item.height).toLocaleString(isAr ? "ar-EG" : "en-US")}</strong></div><div class="metadata-cell"><span>${t("imageSize")}</span><strong>${formatBytes(item.file.size)}</strong></div></div></div>
-        </article>`).join("")}</div>`;
-    }
+    if (changeLabel) changeLabel.textContent = isAr ? "تغيير الصورة" : "Change image";
 
     updateRunState();
   };
@@ -1003,87 +1062,54 @@ export function bindLessonUploader(root, notify) {
     }
   };
 
-  const addFiles = async (files) => {
-    for (const file of Array.from(files || [])) {
-      if (state.selected.length >= 5) { notify(t("imageLimitReached")); break; }
-      const extension = `.${String(file.name || "").split(".").pop().toLowerCase()}`;
-      if (!allowed.has(file.type) && !allowedExtensions.has(extension)) { notify(t("invalidImage"), true); continue; }
-      if (file.size > 12 * 1024 * 1024) { notify(getLanguage() === "ar" ? "حجم الصورة أكبر من 12 ميجابايت." : "Image exceeds the 12 MB limit.", true); continue; }
-      const url = URL.createObjectURL(file);
-      const dimensions = await new Promise((resolve) => {
-        const image = new Image();
-        image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight, ok: true });
-        image.onerror = () => resolve({ ok: false });
-        image.src = url;
-      });
-      if (!dimensions.ok) { URL.revokeObjectURL(url); notify(t("imageLoadError"), true); continue; }
-      if (dimensions.width * dimensions.height > 20_000_000) { URL.revokeObjectURL(url); notify(getLanguage() === "ar" ? "أبعاد الصورة أكبر من الحد المسموح به." : "Image dimensions exceed the supported pixel limit.", true); continue; }
-      const id = globalThis.crypto?.randomUUID?.() || `img-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-      state.selected.push({ id, file, url, width: dimensions.width, height: dimensions.height });
-      if (!state.selectedImageId) state.selectedImageId = id;
-      if (root.isConnected) draw();
-      else window.dispatchEvent(new Event("app:refresh-view"));
-      notify(t("imageAdded"));
-    }
+  const probeImage = (url) => new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve({ ok: true, width: image.naturalWidth, height: image.naturalHeight });
+    image.onerror = () => resolve({ ok: false });
+    image.src = url;
+  });
+
+  // One image, replaced in place: a new file replaces the one already loaded.
+  const replaceImage = async (file) => {
+    if (!file) return;
+    const extension = `.${String(file.name || "").split(".").pop().toLowerCase()}`;
+    if (!allowed.has(file.type) && !allowedExtensions.has(extension)) { notify(t("invalidImage"), true); return; }
+    if (file.size > 12 * 1024 * 1024) { notify(getLanguage() === "ar" ? "حجم الصورة أكبر من 12 ميجابايت." : "Image exceeds the 12 MB limit.", true); return; }
+    const url = URL.createObjectURL(file);
+    const dimensions = await probeImage(url);
+    if (!dimensions.ok) { URL.revokeObjectURL(url); notify(t("imageLoadError"), true); return; }
+    if (dimensions.width * dimensions.height > 20_000_000) { URL.revokeObjectURL(url); notify(getLanguage() === "ar" ? "أبعاد الصورة أكبر من الحد المسموح به." : "Image dimensions exceed the supported pixel limit.", true); return; }
+    const id = globalThis.crypto?.randomUUID?.() || `img-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    setSharedImage({ id, file, url, width: dimensions.width, height: dimensions.height });
+    notify(t("imageAdded"));
+    if (root.isConnected) { draw(); renderOutput(); updateRunState(); }
+    else window.dispatchEvent(new Event("app:refresh-view"));
   };
 
+  const openPicker = () => input.click();
+
   input.addEventListener("change", async (event) => {
-    await addFiles(event.target.files);
+    const file = event.target.files?.[0];
     input.value = "";
-  });
-  zone.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); input.click(); }
-  });
-  ["dragenter", "dragover"].forEach((name) => zone.addEventListener(name, (event) => { event.preventDefault(); zone.classList.add("drag-over"); }));
-  ["dragleave", "drop"].forEach((name) => zone.addEventListener(name, (event) => { event.preventDefault(); zone.classList.remove("drag-over"); }));
-  zone.addEventListener("drop", async (event) => addFiles(event.dataTransfer?.files));
-
-  // Thumbnail strip click & remove handling
-  thumbStrip?.addEventListener("click", (event) => {
-    const delBtn = event.target.closest("[data-remove-image]");
-    if (delBtn) {
-      event.stopPropagation();
-      const removeId = delBtn.dataset.removeImage;
-      const index = state.selected.findIndex((item) => item.id === removeId);
-      if (index >= 0) {
-        const removed = state.selected[index];
-        URL.revokeObjectURL(removed.url);
-        state.selected.splice(index, 1);
-        if (state.selectedImageId === removed.id) state.selectedImageId = state.selected[0]?.id || null;
-        if (state.lastImageId === removed.id) { state.lastPayload = null; state.lastImageId = null; state.lastOperationId = null; }
-        draw();
-        renderOutput();
-        notify(t("imageRemoved"));
-      }
-      return;
-    }
-    const card = event.target.closest("[data-thumb-id]");
-    if (card) {
-      state.selectedImageId = card.dataset.thumbId;
-      draw();
-    }
+    await replaceImage(file);
   });
 
-  // Compatibility preview area click
-  previewArea?.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-remove-image]");
-    if (!button) return;
-    const index = state.selected.findIndex((item) => item.id === button.dataset.removeImage);
-    if (index < 0) return;
-    const removed = state.selected[index];
-    URL.revokeObjectURL(removed.url);
-    state.selected.splice(index, 1);
-    if (state.selectedImageId === removed.id) state.selectedImageId = state.selected[0]?.id || null;
-    if (state.lastImageId === removed.id) { state.lastPayload = null; state.lastImageId = null; state.lastOperationId = null; }
-    draw();
-    renderOutput();
-    notify(t("imageRemoved"));
+  changeBtn?.addEventListener("click", openPicker);
+  dropZone.addEventListener("click", (event) => {
+    if (event.target.closest(".image-actions, #change-image-btn")) return;
+    openPicker();
   });
-
-  imageSelect?.addEventListener("change", () => {
-    state.selectedImageId = imageSelect.value;
-    draw();
-    updateRunState();
+  ["dragenter", "dragover"].forEach((name) => dropZone.addEventListener(name, (event) => {
+    event.preventDefault();
+    dropZone.classList.add("is-drag-over");
+  }));
+  dropZone.addEventListener("dragleave", (event) => {
+    if (!dropZone.contains(event.relatedTarget)) dropZone.classList.remove("is-drag-over");
+  });
+  dropZone.addEventListener("drop", async (event) => {
+    event.preventDefault();
+    dropZone.classList.remove("is-drag-over");
+    await replaceImage(event.dataTransfer?.files?.[0]);
   });
 
   operationCards?.addEventListener("click", (event) => {
@@ -1333,6 +1359,12 @@ export function bindLessonUploader(root, notify) {
   }
 
   draw();
+  ensureSharedImage().then((loaded) => {
+    if (!root.isConnected) return;
+    draw();
+    renderOutput();
+    updateRunState();
+  });
   if (state.operationsReady && state.operations.length) {
     state.selectedOperationId = state.selectedOperationId || state.operations[0].id;
     renderOperationCards();

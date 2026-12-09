@@ -34,8 +34,7 @@
 
 /* Cards arrive in a short stagger, like a deck being dealt. */
 .lesson-card,
-.operation-card,
-.image-thumb-card {
+.operation-card {
   animation: ml-settle .4s cubic-bezier(.2, .7, .2, 1) backwards;
 }
 .lesson-card:nth-child(2), .operation-card:nth-child(2) { animation-delay: .05s; }
@@ -52,7 +51,6 @@
 }
 
 /* Pointer feedback: a small lift, and a pressed button that answers back. */
-.image-thumb-card { transition: transform .2s cubic-bezier(.2, .7, .2, 1), border-color .2s, box-shadow .2s; }
 .button,
 .button-primary,
 .editor-tool-btn,
@@ -60,7 +58,6 @@
   transition: transform .16s cubic-bezier(.2, .7, .2, 1), background-color .2s, border-color .2s, color .2s, box-shadow .2s;
 }
 @media (hover: hover) {
-  .image-thumb-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-soft); }
   .button:hover,
   .button-primary:hover { transform: translateY(-1px); }
 }
@@ -88,20 +85,17 @@
   .hero-copy > *,
   .lesson-card,
   .operation-card,
-  .image-thumb-card,
   .pending-panel,
   .app-boot-panel {
     animation: none !important;
   }
   .button,
   .button-primary,
-  .image-thumb-card,
   .operation-card,
   .editor-tool-btn,
   .topnav-session {
     transition: none !important;
   }
-  .image-thumb-card:hover,
   .button:hover,
   .button-primary:hover,
   .button:active,

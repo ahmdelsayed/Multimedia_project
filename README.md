@@ -42,10 +42,9 @@ Stop the app with `Ctrl+C` in the terminal that is running it.
 ## Using a session
 
 1. Pick a session from the top bar (04 to 07).
-2. Add an image: PNG, JPG, JPEG or WEBP, up to 12 MB and 20 megapixels, up to five images per session.
-3. Choose the image to process.
-4. Choose an operation. The instructor's code excerpt loads into the editor.
-5. Press **Run code** to run exactly what is in the editor. Editing a value changes the output; **Reset** brings back the instructor's exact excerpt.
+2. Load an image: PNG, JPG, JPEG or WEBP, up to 12 MB and 20 megapixels. Click the Original panel (or drop a file on it) to choose one; once it is loaded, click the image or the **Change image** button to replace it. One image is used for the whole lab and stays loaded in every session, including after a reload.
+3. Choose an operation. The instructor's code excerpt loads into the editor.
+4. Press **Run code** to run exactly what is in the editor. Editing a value changes the output; **Reset** brings back the instructor's exact excerpt.
 
 Run without edits goes through the hash-verified adapter for that excerpt. An edited run executes in the sandbox and returns the image the code produces.
 
@@ -55,7 +54,7 @@ Run without edits goes through the hash-verified adapter for that excerpt. An ed
 
 ## Language
 
-The interface switches between Arabic and English from the top bar. The selected images, the chosen operation and the last successful result survive a language switch inside the same page session. Nothing is stored after a reload.
+The interface switches between Arabic and English from the top bar. The chosen operation and the last successful result survive a language switch inside the same page session. The loaded image and the panel layout are kept in the browser, so the same photo is there in every session and after a reload.
 
 ## Tests
 

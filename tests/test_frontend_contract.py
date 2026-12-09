@@ -160,3 +160,36 @@ def test_topbar_displays_backend_version_to_distinguish_old_local_servers():
     assert "${t(\"apiConnected\")} · v${backendVersion || \"?\"}" in main
     localization = read("frontend/assets/js/localization.js")
     assert "comparePreviewNote" not in localization
+
+
+def test_one_image_is_loaded_inside_the_original_panel():
+    lessons = read("frontend/assets/js/lessons.js")
+    localization = read("frontend/assets/js/localization.js")
+    styles = read("frontend/assets/css/components.css")
+    # The Original panel is the upload target; there is no separate upload card,
+    # no image dropdown and no thumbnail strip above the panels.
+    assert 'id="original-drop-zone"' in lessons
+    assert 'id="change-image-btn"' in lessons
+    for removed in (
+        "upload-zone",
+        "lesson-selected-image",
+        "image-thumb-strip",
+        "image-preview-area",
+        "imageLimitReached",
+        'type="file" accept="image/png,image/jpeg,image/webp" multiple',
+    ):
+        assert removed not in lessons
+        assert removed not in localization
+    for removed_style in ("upload-zone", "image-thumb-strip", "preview-grid", "select-field"):
+        assert removed_style not in styles
+
+
+def test_the_loaded_image_is_shared_by_every_session_and_remembered():
+    lessons = read("frontend/assets/js/lessons.js")
+    assert 'const IMAGE_DB_NAME = "mm-lab";' in lessons
+    assert "function applyImageToSessions(item)" in lessons
+    assert "state.selected = item ? [item] : [];" in lessons
+    assert "writeStoredImage({" in lessons
+    assert "ensureSharedImage()" in lessons
+    # A replaced image drops the output that belonged to the old one.
+    assert "state.lastPayload = null;" in lessons
