@@ -30,7 +30,7 @@ except OSError:  # pragma: no cover - fall back to matplotlib's default
 
 MAX_CODE_CHARS = 20_000
 MAX_AST_NODES = 4_000
-WALL_TIMEOUT_SECONDS = 8.0
+WALL_TIMEOUT_SECONDS = 12.0
 MAX_IMAGE_BYTES = 12_000_000
 
 ALLOWED_IMPORTS = {

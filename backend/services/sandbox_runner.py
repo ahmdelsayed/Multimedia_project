@@ -48,7 +48,9 @@ ADDRESS_SPACE_LIMIT = 900 * 1024 * 1024
 # because the CMYK excerpt renders four matplotlib panels, and at 1600 px that
 # rendering alone ran past the wall-clock limit on a small container.
 MAX_EDITOR_SIDE = 1200
-CPU_SECONDS = 4
+# A phone photo through the CMYK excerpt needs several seconds of CPU for its
+# four ink-separation panels; 4 s killed it before the wall-clock limit could.
+CPU_SECONDS = 8
 FILE_SIZE_LIMIT = 8 * 1024 * 1024
 
 

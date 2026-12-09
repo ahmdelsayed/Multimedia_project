@@ -398,7 +398,7 @@ async def process_session07(
 
 SESSION_SOURCE_FILES = {4: "sec4.py", 5: "sec5.py", 6: "sec6.py", 7: "sec7.py"}
 EXECUTION_SLOTS = threading.BoundedSemaphore(2)
-EXECUTION_TIMEOUT_SECONDS = 8.0
+EXECUTION_TIMEOUT_SECONDS = 12.0
 
 
 @app.post("/api/sessions/{session_number}/execute")
