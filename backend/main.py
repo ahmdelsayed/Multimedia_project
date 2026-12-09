@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager, contextmanager
 import hashlib
+import ipaddress
 import re
 import sqlite3
 import threading
@@ -410,10 +411,24 @@ _execute_rate_hits: dict[str, list[float]] = {}
 
 
 def _caller_key(request: Request) -> str:
-    """Identify the caller behind the platform proxy, not the proxy itself."""
+    """Identify the caller behind the platform proxy, not the proxy itself.
+
+    The platform edge adds its own internal hop to X-Forwarded-For, and that hop
+    changes from request to request, so the right-most entry is not a caller. The
+    right-most public address is: a caller cannot forge an entry to the right of the
+    one the edge adds on its behalf.
+    """
     forwarded = request.headers.get("x-forwarded-for", "")
-    if forwarded:
-        return forwarded.split(",")[-1].strip() or "unknown"
+    candidates = [part.strip() for part in forwarded.split(",") if part.strip()]
+    for candidate in reversed(candidates):
+        try:
+            address = ipaddress.ip_address(candidate.split("%")[0])
+        except ValueError:
+            continue
+        if address.is_global:
+            return str(address)
+    if candidates:
+        return candidates[0]
     return request.client.host if request.client else "unknown"
 
 

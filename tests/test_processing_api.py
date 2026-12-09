@@ -839,3 +839,47 @@ def test_execute_endpoint_rate_limits_one_caller(client: TestClient, monkeypatch
     assert response.headers.get("retry-after")
     api._execute_rate_hits.clear()
 
+
+def test_execute_rate_limit_survives_rotating_proxy_hops(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+):
+    """The platform edge rotates the address that reaches the app, so the limit must key on the caller."""
+    _, source = _session06_test_image()
+    monkeypatch.setattr(api, "EXECUTE_RATE_LIMIT", 2)
+    api._execute_rate_hits.clear()
+    statuses = []
+    for hop in range(3):
+        response = client.post(
+            "/api/sessions/06/execute",
+            headers={"x-forwarded-for": f"41.32.10.7, 100.64.0.{hop + 1}"},
+            files={"file": ("color-test.png", source, "image/png")},
+            data={"code": "print('ok')"},
+        )
+        statuses.append(response.status_code)
+    assert statuses == [200, 200, 429]
+    api._execute_rate_hits.clear()
+
+
+def test_execute_rate_limit_ignores_a_forged_left_hop(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+):
+    """A caller cannot escape the limit by prepending its own X-Forwarded-For entry."""
+    _, source = _session06_test_image()
+    monkeypatch.setattr(api, "EXECUTE_RATE_LIMIT", 1)
+    api._execute_rate_hits.clear()
+    first = client.post(
+        "/api/sessions/06/execute",
+        headers={"x-forwarded-for": "1.2.3.4, 41.32.10.7, 100.64.0.9"},
+        files={"file": ("color-test.png", source, "image/png")},
+        data={"code": "print('ok')"},
+    )
+    second = client.post(
+        "/api/sessions/06/execute",
+        headers={"x-forwarded-for": "5.6.7.8, 41.32.10.7, 100.64.0.12"},
+        files={"file": ("color-test.png", source, "image/png")},
+        data={"code": "print('ok')"},
+    )
+    assert first.status_code == 200
+    assert second.status_code == 429
+    api._execute_rate_hits.clear()
+

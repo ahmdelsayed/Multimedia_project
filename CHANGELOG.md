@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.18.1
+
+- The editor rate limit now counts the student, not the platform proxy. The first cut keyed each caller on the right-most `X-Forwarded-For` entry, which is the edge hop that reaches the container, and that hop changes on every request (100.64.0.1, 100.64.0.2, ...), so no caller ever reached 10 runs and the 429 never fired in production. The key is now the right-most public address in the chain, which is the caller the edge appended, and a caller cannot dodge it by adding an entry of its own to the left.
+- Everything else is unchanged: the same 10 runs a minute, the same `Retry-After` header, the same allowlists and process limits, and `sec4.py`, `sec5.py`, `sec6.py`, `sec7.py` and `app.py` stay byte-identical.
+- Tests: 114 -> 116. Added the rotating-hop case and the forged-left-hop case.
+
+
 ## v0.18.0
 
 - The lab editor's numpy, cv2 and matplotlib/plt names are now allowlists instead of blocklists. Only the names the four sessions and their student tasks use, plus a curated set of ordinary array maths, image operations and plotting calls, reach the real modules; anything else raises a clear "not available in the lab editor" error. This closes the `numpy.ctypeslib` route to ctypes, and with it the way out of the sandbox that did not need a forbidden import.
