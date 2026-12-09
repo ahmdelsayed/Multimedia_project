@@ -369,7 +369,7 @@ export function renderLessonDetail(lessonId) {
                 <button type="button" class="image-zoom-btn" id="zoom-original-btn" style="display:none;" aria-label="${labels.zoomOriginal}">
                   ${icon("zoom")} <span>${labels.zoom}</span>
                 </button>
-                <button type="button" class="image-zoom-btn" id="expand-original-btn" style="display:none;" aria-label="${labels.expandOriginal}">
+                <button type="button" class="image-expand-btn" id="expand-original-btn" style="display:none;" aria-label="${labels.expandOriginal}">
                   ${icon("expand")} <span>${labels.expand}</span>
                 </button>
               </div>
@@ -396,7 +396,7 @@ export function renderLessonDetail(lessonId) {
                 <button type="button" class="image-zoom-btn" id="zoom-processed-btn" style="display:none;" aria-label="${labels.zoomProcessed}">
                   ${icon("zoom")} <span>${labels.zoom}</span>
                 </button>
-                <button type="button" class="image-zoom-btn" id="expand-processed-btn" style="display:none;" aria-label="${labels.expandProcessed}">
+                <button type="button" class="image-expand-btn" id="expand-processed-btn" style="display:none;" aria-label="${labels.expandProcessed}">
                   ${icon("expand")} <span>${labels.expand}</span>
                 </button>
               </div>

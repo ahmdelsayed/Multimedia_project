@@ -361,7 +361,8 @@ html[dir="rtl"] .pending-panel p { line-height: 2; }
   display: inline-block;
   width: 100%;
 }
-.image-zoom-btn {
+.image-zoom-btn,
+.image-expand-btn {
   position: absolute;
   inset-block-start: 8px;
   inset-inline-end: 8px;
@@ -381,14 +382,16 @@ html[dir="rtl"] .pending-panel p { line-height: 2; }
   transition: all var(--transition);
   opacity: 0.85;
 }
-.image-zoom-btn:hover {
+.image-zoom-btn:hover,
+.image-expand-btn:hover {
   opacity: 1;
   border-color: var(--accent);
   color: var(--accent);
   background: rgba(15, 23, 42, 0.98);
   transform: translateY(-1px);
 }
-.image-zoom-btn svg {
+.image-zoom-btn svg,
+.image-expand-btn svg {
   width: 13px;
   height: 13px;
 }
@@ -1334,7 +1337,8 @@ html[dir="rtl"] .shell-back svg { transform: none; }
   display: inline-flex;
   gap: 6px;
 }
-.image-actions .image-zoom-btn { position: static; inset: auto; }
+.image-actions .image-zoom-btn,
+.image-actions .image-expand-btn { position: static; inset: auto; }
 
 .panel-expand {
   position: fixed;
