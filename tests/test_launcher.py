@@ -2,11 +2,14 @@ from __future__ import annotations
 
 import os
 import socket
+import sys
 from pathlib import Path
 
 import pytest
 
-import start_local
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+import start_local  # noqa: E402  (the launcher now lives in scripts/)
 
 
 def test_load_dotenv_reads_values_without_overriding_environment(tmp_path, monkeypatch):

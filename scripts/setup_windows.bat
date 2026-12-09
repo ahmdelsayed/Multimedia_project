@@ -1,6 +1,6 @@
 @echo off
 setlocal
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 where py >nul 2>nul
 if errorlevel 1 (
@@ -25,5 +25,5 @@ if errorlevel 1 exit /b 1
 if errorlevel 1 exit /b 1
 
 echo.
-echo Setup complete. Start Multimedia Lab with start_windows.bat.
+echo Setup complete. Start Multimedia Lab with scripts\start_windows.bat.
 exit /b 0

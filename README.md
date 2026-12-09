@@ -22,20 +22,20 @@ The operation list, the line range of each operation, and the code excerpt all c
 ### Linux
 
 ```bash
-./setup_linux.sh     # first time only
-./start_linux.sh
+./scripts/setup_linux.sh     # first time only
+./scripts/start_linux.sh
 ```
 
 ### Windows
 
 ```bat
-setup_windows.bat    :: first time only
-start_windows.bat
+scripts\setup_windows.bat    :: first time only
+scripts\start_windows.bat
 ```
 
 The launcher prints an **Open this exact address** line. Open that address. The app tries port 8000, and if it is busy it picks a free port and prints the address it actually uses, so never assume 8000.
 
-`start_local.py` is the launcher behind both scripts. Do not run `python app.py` or `streamlit run app.py`; `app.py` is the old Streamlit interface kept for reference. Do not open `frontend/index.html` directly, and do not serve the folder with `python -m http.server`, because the API is not part of that.
+`scripts/start_local.py` is the launcher behind both scripts. Do not run `python app.py` or `streamlit run app.py`; `app.py` is the old Streamlit interface kept for reference. Do not open `frontend/index.html` directly, and do not serve the folder with `python -m http.server`, because the API is not part of that.
 
 Stop the app with `Ctrl+C` in the terminal that is running it.
 
@@ -67,12 +67,14 @@ The interface switches between Arabic and English from the top bar. The selected
 ## Layout
 
 - `frontend/` — HTML, CSS and JavaScript.
+- `scripts/` — the launchers (`start_local.py`, the start and setup scripts) and the browser verification script.
+- `assets/` — shared sample images used by the tests and the verification script.
 - `backend/` — FastAPI app and the per-session adapters.
 - `backend/services/session04_adapter.py` … `session07_adapter.py` — one adapter per session, each tied to the instructor's line ranges.
 - `sec4.py`, `sec5.py`, `sec6.py`, `sec7.py` — the protected instructor files.
 - `data/` — local SQLite lesson catalogue.
 - `tests/` — API, sandbox and front-end contract tests.
-- `docs/` — architecture, integration map and reports.
+- `docs/` — architecture, integration map, reports, the specification and screenshots.
 - `CHANGELOG.md` — change history.
 
 ## Troubleshooting

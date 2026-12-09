@@ -12,7 +12,7 @@ import socket
 import sys
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parent
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
 def load_dotenv(path: Path = PROJECT_ROOT / ".env") -> None:

@@ -10,7 +10,7 @@ import backend.main as api
 from backend.services.code_sandbox import run_student_code
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLE_IMAGE = ROOT / "test_sample.png"
+SAMPLE_IMAGE = ROOT / "assets" / "test_sample.png"
 
 
 @pytest.fixture(scope="module")
