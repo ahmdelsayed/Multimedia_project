@@ -84,8 +84,21 @@ export function createCodeEditor(options = {}) {
     onChange = null,
     onRun = null,
     onReset = null,
+    labels = {},
   } = options;
   if (!mount) throw new Error("createCodeEditor needs a mount element.");
+
+  const text = {
+    run: "Run code",
+    reset: "Reset",
+    modified: "Modified",
+    noteClean: "Instructor source excerpt",
+    noteDirty: "Edited copy, the instructor file is unchanged",
+    problems: (count) => `${count} error${count === 1 ? "" : "s"}`,
+    cursor: (line, column) => `Ln ${line}, Col ${column}`,
+    terminal: "Output",
+    ...labels
+  };
 
   mount.innerHTML = `
     <div class="vs-editor" data-editor-root>
@@ -124,29 +137,29 @@ export function createCodeEditor(options = {}) {
       </div>
       <div class="vs-toolbar">
         <button type="button" class="vs-btn vs-btn-primary" data-run>
-          <span aria-hidden="true">▶</span> <span data-run-label>Run code</span>
+          <span aria-hidden="true">▶</span> <span data-run-label>${text.run}</span>
         </button>
         <button type="button" class="vs-btn" data-reset disabled>
-          <span aria-hidden="true">⟲</span> <span data-reset-label>Reset</span>
+          <span aria-hidden="true">⟲</span> <span data-reset-label>${text.reset}</span>
         </button>
-        <span class="vs-modified" data-modified hidden>Modified</span>
-        <span class="vs-toolbar-note" data-note>Read-only source excerpt</span>
+        <span class="vs-modified" data-modified hidden>${text.modified}</span>
+        <span class="vs-toolbar-note" data-note>${text.noteClean}</span>
       </div>
       <div class="vs-statusbar">
         <div class="vs-status-left">
           <span class="vs-status-item" data-branch>⑂ main</span>
-          <span class="vs-status-item" data-problems>0 errors</span>
+          <span class="vs-status-item" data-problems>${text.problems(0)}</span>
           <span class="vs-status-item">Python 3.12</span>
         </div>
         <div class="vs-status-right">
-          <span class="vs-status-item" data-cursor>Ln 1, Col 1</span>
+          <span class="vs-status-item" data-cursor>${text.cursor(1, 1)}</span>
           <span class="vs-status-item">Spaces: 4</span>
           <span class="vs-status-item">UTF-8</span>
           <span class="vs-status-item">LF</span>
         </div>
       </div>
       <div class="vs-terminal" data-terminal hidden>
-        <div class="vs-terminal-header"><span data-terminal-title>Output</span></div>
+        <div class="vs-terminal-header"><span data-terminal-title>${text.terminal}</span></div>
         <div class="vs-terminal-body" data-terminal-body></div>
       </div>
     </div>
@@ -197,7 +210,7 @@ export function createCodeEditor(options = {}) {
     const lines = before.split("\n");
     const line = lines.length;
     const column = lines[lines.length - 1].length + 1;
-    cursorLabel.textContent = `Ln ${line}, Col ${column}`;
+    cursorLabel.textContent = text.cursor(line, column);
     syncScroll();
   };
 
@@ -207,9 +220,7 @@ export function createCodeEditor(options = {}) {
     dirtyDot.classList.toggle("is-visible", dirty);
     modifiedLabel.hidden = !dirty;
     resetButton.disabled = !dirty || busy;
-    noteLabel.textContent = dirty
-      ? "Edited copy — the instructor file is unchanged"
-      : "Instructor source excerpt";
+    noteLabel.textContent = dirty ? text.noteDirty : text.noteClean;
     if (onChange) onChange({ value: input.value, dirty });
   };
 
@@ -305,12 +316,12 @@ export function createCodeEditor(options = {}) {
       runButton.disabled = !enabled || busy;
     },
     setProblemCount(count) {
-      problems.textContent = `${count} error${count === 1 ? "" : "s"}`;
+      problems.textContent = text.problems(count);
       root.classList.toggle("has-problems", count > 0);
     },
     showTerminal(title) {
       terminal.hidden = false;
-      terminalTitle.textContent = title || "Output";
+      terminalTitle.textContent = title || text.terminal;
       terminalBody.innerHTML = "";
     },
     hideTerminal() {

@@ -992,6 +992,15 @@ export function bindLessonUploader(root, notify) {
       mount: editorHost,
       filename: `sec${Number(sessionNumber)}.py`,
       workspace: "Multimedia Lab",
+      labels: getLanguage() === "ar"
+        ? {
+          run: "تشغيل الكود", reset: "إعادة تعيين", modified: "معدّل",
+          noteClean: "مقتطف من كود المحاضر", noteDirty: "نسخة معدّلة، ملف المحاضر كما هو",
+          problems: (count) => `${count} خطأ`,
+          cursor: (line, column) => `سطر ${line}، عمود ${column}`,
+          terminal: "المخرجات"
+        }
+        : undefined,
       onRun: () => { executeCurrent(); },
       onReset: () => {
         if (status) status.textContent = getLanguage() === "ar" ? "تمت استعادة كود المحاضر الأصلي." : "Restored the instructor's original code.";
