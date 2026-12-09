@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.19.6
+
+- The expanded image now fits inside its overlay instead of overflowing it: the view is one row of `minmax(0, 1fr)` so `max-height: 100%` resolves against the overlay, and the whole photo is visible at any window size. Esc and the backdrop still close it.
+- The session page no longer carries a phantom 14px scroll. The content area under the session shell drops its bottom padding, so the page ends exactly at the viewport on a 1920x1080, 1536x864 or 1440x900 screen.
+- Measured live: document scrollHeight equals innerHeight at 1920x1080, 1536x864 and 1440x900. At 1366x768 the operations column is 30px taller than the space left, so the page scrolls 30px; nothing is clipped.
+
+## v0.19.5
+
+- The session shell fills the viewport: `.lesson-shell` takes `calc(100dvh - topbar - 35px)`, `.shell-grid` grows with `flex: 1` and no fixed `calc(100vh - 250px)`, and the main shell and content area drop their bottom padding when a session is open. The dead band under the panels on a tall screen is gone, and the grid keeps a 420px floor (dropped below 820px wide).
+
+## v0.19.4
+
+- Original and Output are stacked in one column at every width, in a single column of the workspace, with the height divider between them. Dragging it up or down splits the two panels, arrow keys move it, the ratio is remembered in localStorage, and Reset layout restores the even split. The editor stays in its own column with its own output split, and the column dividers and collapse buttons are unchanged.
+
+## v0.19.3
+
 ## v0.19.0
 
 - The editor output was capped at 84px with a 56px body, so a returned image appeared as a sliver behind its own scrollbar. The output now takes 46% of the editor panel with a 150px floor and a 72% ceiling, scrolls inside itself, and has a drag handle above it so the code and the output can be split where the student wants; the chosen height is remembered.
