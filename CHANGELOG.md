@@ -1,10 +1,11 @@
 # Changelog
 
-## v0.18.1
+## v0.18.2
 
-- The editor rate limit now counts the student, not the platform proxy. The first cut keyed each caller on the right-most `X-Forwarded-For` entry, which is the edge hop that reaches the container, and that hop changes on every request (100.64.0.1, 100.64.0.2, ...), so no caller ever reached 10 runs and the 429 never fired in production. The key is now the right-most public address in the chain, which is the caller the edge appended, and a caller cannot dodge it by adding an entry of its own to the left.
-- Everything else is unchanged: the same 10 runs a minute, the same `Retry-After` header, the same allowlists and process limits, and `sec4.py`, `sec5.py`, `sec6.py`, `sec7.py` and `app.py` stay byte-identical.
-- Tests: 114 -> 116. Added the rotating-hop case and the forged-left-hop case.
+- The editor rate limit now counts the browser, not the network path. Neither a per-IP nor a header-based key can work on this host: the platform edge replaces `X-Forwarded-For` with its own internal address and changes that address on every request (100.64.0.1, 100.64.0.2, ... in the deploy log), so the first cut, which keyed on the right-most header entry, never saw the same caller twice and the 429 never fired in production. The answer now hands the browser a first-party `lab_client` cookie (httpOnly, SameSite=Lax, one year) and counts runs under it, so ten runs from one browser are ten runs.
+- A cookie-less script could still mint a new identity per request, so the endpoint also caps all editor runs together at 120 a minute, which is above a full class and below what a runaway loop can do.
+- Everything else is unchanged: 10 runs a minute per browser, the same `Retry-After` header, the same allowlists and process limits, and `sec4.py`, `sec5.py`, `sec6.py`, `sec7.py` and `app.py` stay byte-identical.
+- Tests: 114 -> 116. The rate-limit cases now cover the identity the answer hands out, one browser through rotating edge hops, and two browsers not locking each other out.
 
 
 ## v0.18.0

@@ -830,6 +830,7 @@ def test_execute_endpoint_rate_limits_one_caller(client: TestClient, monkeypatch
     for _ in range(3):
         response = client.post(
             "/api/sessions/06/execute",
+            cookies={api.EXECUTE_CLIENT_COOKIE: "browser-one"},
             files={"file": ("color-test.png", source, "image/png")},
             data={"code": "print('ok')"},
         )
@@ -840,10 +841,26 @@ def test_execute_endpoint_rate_limits_one_caller(client: TestClient, monkeypatch
     api._execute_rate_hits.clear()
 
 
-def test_execute_rate_limit_survives_rotating_proxy_hops(
+def test_execute_hands_the_browser_the_identity_its_runs_are_counted_under(
+    client: TestClient,
+):
+    """The platform hides the caller address, so the answer has to hand out its own identity."""
+    _, source = _session06_test_image()
+    api._execute_rate_hits.clear()
+    response = client.post(
+        "/api/sessions/06/execute",
+        files={"file": ("color-test.png", source, "image/png")},
+        data={"code": "print('ok')"},
+    )
+    assert response.status_code == 200
+    assert response.cookies.get(api.EXECUTE_CLIENT_COOKIE)
+    api._execute_rate_hits.clear()
+
+
+def test_execute_rate_limit_counts_one_browser_through_rotating_proxy_hops(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ):
-    """The platform edge rotates the address that reaches the app, so the limit must key on the caller."""
+    """The edge rotates the address that reaches the app, so the cookie must decide."""
     _, source = _session06_test_image()
     monkeypatch.setattr(api, "EXECUTE_RATE_LIMIT", 2)
     api._execute_rate_hits.clear()
@@ -851,7 +868,8 @@ def test_execute_rate_limit_survives_rotating_proxy_hops(
     for hop in range(3):
         response = client.post(
             "/api/sessions/06/execute",
-            headers={"x-forwarded-for": f"41.32.10.7, 100.64.0.{hop + 1}"},
+            headers={"x-forwarded-for": f"100.64.0.{hop + 1}"},
+            cookies={api.EXECUTE_CLIENT_COOKIE: "browser-one"},
             files={"file": ("color-test.png", source, "image/png")},
             data={"code": "print('ok')"},
         )
@@ -860,26 +878,20 @@ def test_execute_rate_limit_survives_rotating_proxy_hops(
     api._execute_rate_hits.clear()
 
 
-def test_execute_rate_limit_ignores_a_forged_left_hop(
+def test_execute_rate_limit_keeps_two_browsers_apart(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ):
-    """A caller cannot escape the limit by prepending its own X-Forwarded-For entry."""
+    """One busy browser must not lock out another."""
     _, source = _session06_test_image()
     monkeypatch.setattr(api, "EXECUTE_RATE_LIMIT", 1)
     api._execute_rate_hits.clear()
-    first = client.post(
-        "/api/sessions/06/execute",
-        headers={"x-forwarded-for": "1.2.3.4, 41.32.10.7, 100.64.0.9"},
-        files={"file": ("color-test.png", source, "image/png")},
-        data={"code": "print('ok')"},
-    )
-    second = client.post(
-        "/api/sessions/06/execute",
-        headers={"x-forwarded-for": "5.6.7.8, 41.32.10.7, 100.64.0.12"},
-        files={"file": ("color-test.png", source, "image/png")},
-        data={"code": "print('ok')"},
-    )
-    assert first.status_code == 200
-    assert second.status_code == 429
+    for browser in ("browser-one", "browser-two"):
+        response = client.post(
+            "/api/sessions/06/execute",
+            cookies={api.EXECUTE_CLIENT_COOKIE: browser},
+            files={"file": ("color-test.png", source, "image/png")},
+            data={"code": "print('ok')"},
+        )
+        assert response.status_code == 200
     api._execute_rate_hits.clear()
 

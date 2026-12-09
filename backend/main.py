@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager, contextmanager
 import hashlib
-import ipaddress
 import re
+import secrets
 import sqlite3
 import threading
 import time
@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
@@ -410,36 +411,45 @@ _execute_rate_lock = threading.Lock()
 _execute_rate_hits: dict[str, list[float]] = {}
 
 
-def _caller_key(request: Request) -> str:
-    """Identify the caller behind the platform proxy, not the proxy itself.
+EXECUTE_CLIENT_COOKIE = "lab_client"
+EXECUTE_CLIENT_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
+EXECUTE_GLOBAL_LIMIT = 120
 
-    The platform edge adds its own internal hop to X-Forwarded-For, and that hop
-    changes from request to request, so the right-most entry is not a caller. The
-    right-most public address is: a caller cannot forge an entry to the right of the
-    one the edge adds on its behalf.
+
+def _caller_key(request: Request) -> tuple[str, str | None]:
+    """Identify the browser that is asking, and mint an identity for a new one.
+
+    The platform edge replaces X-Forwarded-For with its own internal address and
+    changes that address on every request, so neither the connection peer nor the
+    header names a caller. A first-party cookie does: the editor page always sends
+    it back, so ten runs from one browser count as ten.
     """
-    forwarded = request.headers.get("x-forwarded-for", "")
-    candidates = [part.strip() for part in forwarded.split(",") if part.strip()]
-    for candidate in reversed(candidates):
-        try:
-            address = ipaddress.ip_address(candidate.split("%")[0])
-        except ValueError:
-            continue
-        if address.is_global:
-            return str(address)
-    if candidates:
-        return candidates[0]
-    return request.client.host if request.client else "unknown"
+    token = request.cookies.get(EXECUTE_CLIENT_COOKIE, "").strip()
+    if 0 < len(token) <= 64 and all(character.isalnum() or character in "-_" for character in token):
+        return f"client:{token}", None
+    minted = secrets.token_urlsafe(16)
+    return f"client:{minted}", minted
 
 
-def check_execute_rate_limit(request: Request) -> None:
-    """Allow EXECUTE_RATE_LIMIT editor runs per caller per minute."""
+def check_execute_rate_limit(request: Request) -> str | None:
+    """Allow EXECUTE_RATE_LIMIT editor runs per caller per minute.
+
+    Returns a cookie value when the caller arrived without one, so the answer can
+    hand the browser the identity its next run will be counted under.
+    """
     now = time.monotonic()
-    key = _caller_key(request)
+    key, minted = _caller_key(request)
     with _execute_rate_lock:
         if len(_execute_rate_hits) > 512:
             for stale in [name for name, hits in _execute_rate_hits.items() if not hits or now - hits[-1] > EXECUTE_RATE_WINDOW_SECONDS]:
                 _execute_rate_hits.pop(stale, None)
+        every = [moment for moment in _execute_rate_hits.get("__all__", []) if now - moment < EXECUTE_RATE_WINDOW_SECONDS]
+        if len(every) >= EXECUTE_GLOBAL_LIMIT:
+            raise HTTPException(
+                status_code=429,
+                detail="The lab editor is handling a lot of runs right now. Try again in a minute.",
+                headers={"Retry-After": "60"},
+            )
         hits = [moment for moment in _execute_rate_hits.get(key, []) if now - moment < EXECUTE_RATE_WINDOW_SECONDS]
         if len(hits) >= EXECUTE_RATE_LIMIT:
             wait = max(1, int(EXECUTE_RATE_WINDOW_SECONDS - (now - hits[0])) + 1)
@@ -449,7 +459,10 @@ def check_execute_rate_limit(request: Request) -> None:
                 headers={"Retry-After": str(wait)},
             )
         hits.append(now)
+        every.append(now)
         _execute_rate_hits[key] = hits
+        _execute_rate_hits["__all__"] = every
+    return minted
 
 
 @app.post("/api/sessions/{session_number}/execute")
@@ -460,7 +473,7 @@ async def execute_session_code(
     file: UploadFile | None = File(default=None),
 ) -> dict[str, Any]:
     """Run whatever the student has written in the lab editor for one session."""
-    check_execute_rate_limit(request)
+    client_token = check_execute_rate_limit(request)
     if session_number not in SESSION_SOURCE_FILES:
         raise HTTPException(status_code=404, detail="Unknown session.")
     require_approved_academic_source(SESSION_SOURCE_FILES[session_number])
@@ -484,7 +497,18 @@ async def execute_session_code(
     if not EXECUTION_SLOTS.acquire(timeout=12):
         raise HTTPException(status_code=503, detail="The lab editor is busy. Try again in a moment.")
     try:
-        return await run_in_threadpool(run_student_code, code, raw, upload_name, EXECUTION_TIMEOUT_SECONDS)
+        result = await run_in_threadpool(run_student_code, code, raw, upload_name, EXECUTION_TIMEOUT_SECONDS)
+        response = JSONResponse(result)
+        if client_token:
+            response.set_cookie(
+                EXECUTE_CLIENT_COOKIE,
+                client_token,
+                max_age=EXECUTE_CLIENT_COOKIE_MAX_AGE,
+                httponly=True,
+                samesite="lax",
+                secure=True,
+            )
+        return response
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     finally:
