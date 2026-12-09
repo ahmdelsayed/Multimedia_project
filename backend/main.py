@@ -29,6 +29,17 @@ DB_PATH = DATA_DIR / "multimedia_lab.sqlite3"
 MAX_IMAGE_BYTES = 12_000_000
 ALLOWED_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
 
+
+def read_app_version() -> str:
+    """The version the repository states, so the health check never drifts from VERSION."""
+    try:
+        return (PROJECT_ROOT / "VERSION").read_text(encoding="utf-8").strip() or "0.0.0"
+    except OSError:  # pragma: no cover - the file ships with the app
+        return "0.0.0"
+
+
+APP_VERSION = read_app_version()
+
 # Locked hashes for the instructor-approved academic source files confirmed by
 # the approved baseline. Runtime seeding verifies against these values, not against
 # whatever happens to be present in the project folder.
@@ -85,7 +96,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Multimedia Lab API",
-    version="0.17.0",
+    version=APP_VERSION,
     description="Local-first Multimedia learning platform with source-backed Session 04, 05, 06, and 07 processing.",
     lifespan=lifespan,
 )
@@ -219,7 +230,7 @@ def init_database() -> None:
 
 @app.get("/api/health")
 def health() -> dict[str, Any]:
-    return {"status": "ok", "service": "multimedia-lab-api", "version": "0.16.0"}
+    return {"status": "ok", "service": "multimedia-lab-api", "version": APP_VERSION}
 
 
 SOURCE_SPANS: dict[int, dict[str, tuple[int, int]]] = {
