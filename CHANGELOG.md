@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.19.0
+
+- The editor output was capped at 84px with a 56px body, so a returned image appeared as a sliver behind its own scrollbar. The output now takes 46% of the editor panel with a 150px floor and a 72% ceiling, scrolls inside itself, and has a drag handle above it so the code and the output can be split where the student wants; the chosen height is remembered.
+- The workspace columns are resizable. A divider sits between the operations column, the image panels and the editor, each with a collapse button, clamped so a panel cannot be dragged to nothing, and a Reset layout button sits in the session bar. The Original and Output panels have their own divider inside the stage. Widths are remembered in localStorage, drag direction flips in RTL, and below 1240px the layout falls back to its stacked form.
+- Each image panel has an Expand control beside Zoom: it opens the image in a view that fills the workspace, with a fullscreen toggle, Esc and backdrop close, and focus returns to the button it was opened from.
+- No workspace column is sticky or fixed, so the page scrolls normally.
+- sec4.py, sec5.py, sec6.py, sec7.py and app.py stay byte-identical; the operations and their outputs are unchanged.
+
+
 ## v0.18.2
 
 - The editor rate limit now counts the browser, not the network path. Neither a per-IP nor a header-based key can work on this host: the platform edge replaces `X-Forwarded-For` with its own internal address and changes that address on every request (100.64.0.1, 100.64.0.2, ... in the deploy log), so the first cut, which keyed on the right-most header entry, never saw the same caller twice and the 429 never fired in production. The answer now hands the browser a first-party `lab_client` cookie (httpOnly, SameSite=Lax, one year) and counts runs under it, so ten runs from one browser are ten runs.
