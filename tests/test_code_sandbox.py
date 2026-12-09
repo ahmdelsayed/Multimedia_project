@@ -156,3 +156,36 @@ def test_execute_endpoint_rejects_empty_and_unknown_requests(client: TestClient,
         files={"file": ("notes.txt", b"not an image", "text/plain")},
     )
     assert bad_file.status_code == 415
+
+def test_editor_runs_the_rgb_reconstruction_excerpt_on_its_own(image_bytes: bytes):
+    code = (
+        "reconstructed_rgb = 255.0 * (1.0 - cmyk_image[..., :3]) * (1.0 - cmyk_image[..., 3:])\n"
+        "reconstructed_rgb = np.round(reconstructed_rgb).astype(np.uint8)\n"
+    )
+    result = run_student_code(code, image_bytes, "test_sample.png")
+    assert result["ok"] is True, result["error"]
+    assert result["image_base64"]
+    assert result["image"]["width"] == 400
+
+
+def test_editor_reports_an_image_that_is_not_scaled(image_bytes: bytes):
+    result = run_student_code("print('plain')", image_bytes, "test_sample.png")
+    assert result["ok"] is True, result["error"]
+    assert result["image_scale"]["scaled"] is False
+
+
+def test_editor_scales_a_large_photo_and_says_so():
+    import cv2
+    import numpy as np
+
+    image = np.zeros((300, 2000, 3), dtype=np.uint8)
+    image[:, :1000] = [0, 0, 255]
+    image[:, 1000:] = [255, 0, 0]
+    success, encoded = cv2.imencode(".png", image)
+    assert success
+    result = run_student_code("print(img.shape)", encoded.tobytes(), "big.png")
+    assert result["ok"] is True, result["error"]
+    assert result["image_scale"]["scaled"] is True
+    assert result["image_scale"]["working_width"] == 1600
+    assert "(240, 1600, 3)" in result["stdout"]
+

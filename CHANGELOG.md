@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.17.0
+
+- A phone photo no longer takes the site down. The Session 06 colour maths is the instructor's float64 code and needs about 135 MB per megapixel, so a 12 MP photo asked for 1.8 GB inside a 1 GB container and the service was killed mid-request (HTTP 502, then a restart). Uploads are now capped to 1600 px on the longest side before the maths runs: the same 12 MP photo peaks at 551 MB and finishes in 1.1 s. The formulas, the four operations and their results are untouched, and a normal image is never resized.
+- When an upload is scaled, the processed panel says so quietly ("Scaled to 1200 × 1600 from 3000 × 4000 for processing; the result is computed on the scaled copy") in both languages, and the editor prints the same line under its output.
+- The lab editor now runs the RGB reconstruction excerpt on its own. That block builds on `cmyk_image` from the CMYK block, so editing and running it alone failed with `NameError`. The sandbox seeds the array from the uploaded image, computed exactly as `sec6.py:77-100` computes it, and only when the script does not define it itself.
+- The sandbox uses one persistent matplotlib config directory instead of a fresh one per run, and the API warms the sandbox once at startup. A cold run of the CMYK block took 6 to 8 s and hit the 8 s wall-clock limit; the first run now takes about 2.6 s and later runs about 0.5 s.
+- The editor image is capped the same way (1600 px) so a phone photo fits inside the sandbox's 900 MB address-space ceiling instead of failing with `MemoryError`.
+- A photo's EXIF orientation is reported in the payload and applied if a decoder ever leaves the pixels unrotated. Current OpenCV already rotates on decode, so a portrait phone photo was and stays upright; the site now states which orientation it used instead of leaving it implicit.
+- The upload area names its formats plainly: JPG, PNG, WEBP only. HEIC photos from an iPhone are refused with a clear message rather than a mystery.
+- `sec4.py`, `sec5.py`, `sec6.py`, `sec7.py` and `app.py` stay byte-identical, and Sessions 04, 05 and 07 are untouched.
+- Tests: 105 -> 111. Added Session 06 scaling, unscaled-pass-through and EXIF-orientation cases, plus editor cases for the standalone reconstruction excerpt and the scaled image.
+
 ## v0.10.0
 
 - The lesson page is laid out as three steps instead of three squeezed columns. A single header band opens the session with the title, the source file and its status chips, then Step 1 (image workspace) and Step 2 (operations and their source spans) sit side by side, and Step 3 (the code editor) takes the full width of the page underneath, so the editor is about 1,100 px wide on a desktop instead of a narrow strip.

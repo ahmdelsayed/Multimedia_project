@@ -269,7 +269,7 @@ export function renderLessonDetail(lessonId) {
   const fileLabel = escapeHTML(lesson.file || `sec${Number(sessionNumber)}.py`);
   const labels = {
     addImage: isAr ? "أضف صورة" : "Add an image",
-    addHint: isAr ? "PNG · JPG · WEBP · حتى 5 صور" : "PNG · JPG · WEBP · up to 5 images",
+    addHint: isAr ? "JPG · PNG · WEBP فقط · حتى 5 صور" : "JPG · PNG · WEBP only · up to 5 images",
     image: isAr ? "الصورة" : "IMAGE",
     imagePlaceholder: isAr ? "ارفع صورة أولًا" : "Upload an image first",
     operations: isAr ? "العمليات" : "OPERATIONS",
@@ -367,6 +367,7 @@ export function renderLessonDetail(lessonId) {
             <div class="image-box-footer">
               <span>${labels.processed}: <code id="processed-dims">—</code></span>
               <span>${labels.channels}: <code id="processed-channels">—</code></span>
+              <span id="processed-scale-note" hidden></span>
             </div>
           </article>
         </section>
@@ -461,6 +462,7 @@ export function bindLessonUploader(root, notify) {
   const origDims = root.querySelector("#original-dims");
   const origSize = root.querySelector("#original-size");
   const procDims = root.querySelector("#processed-dims");
+  const scaleNote = root.querySelector("#processed-scale-note");
   const procChannels = root.querySelector("#processed-channels");
   const procStateText = root.querySelector("#processed-state-text");
   const btnCopyCode = root.querySelector("#btn-copy-code");
@@ -625,6 +627,22 @@ export function bindLessonUploader(root, notify) {
     showCode(operation, animate);
   };
 
+  const renderScaleNote = (processing) => {
+    if (!scaleNote) return;
+    const isAr = getLanguage() === "ar";
+    if (processing && processing.scaled) {
+      const from = `${processing.source_width} × ${processing.source_height}`;
+      const to = `${processing.working_width} × ${processing.working_height}`;
+      scaleNote.hidden = false;
+      scaleNote.textContent = isAr
+        ? `صُغّرت الصورة إلى ${to} من ${from} قبل الحساب، والناتج محسوب على النسخة المصغّرة`
+        : `Scaled to ${to} from ${from} for processing; the result is computed on the scaled copy`;
+    } else {
+      scaleNote.hidden = true;
+      scaleNote.textContent = "";
+    }
+  };
+
   const renderOutput = () => {
     const isAr = getLanguage() === "ar";
     const item = state.selected.find((candidate) => candidate.id === state.lastImageId);
@@ -633,6 +651,7 @@ export function bindLessonUploader(root, notify) {
       if (zoomProcBtn) zoomProcBtn.style.display = "none";
       if (procDims) procDims.textContent = "—";
       if (procChannels) procChannels.textContent = "—";
+      if (scaleNote) { scaleNote.hidden = true; scaleNote.textContent = ""; }
       if (procStateText) procStateText.textContent = isAr ? "بانتظار التنفيذ" : "Awaiting Run";
       if (output) output.innerHTML = "";
       return;
@@ -681,6 +700,7 @@ export function bindLessonUploader(root, notify) {
     const outShape = payload.output?.shape || [];
     if (procDims) procDims.textContent = outShape.length ? `${outShape.join(" × ")} px` : "—";
     if (procChannels) procChannels.textContent = payload.output?.channels ? String(payload.output.channels) : "—";
+    renderScaleNote(payload.processing);
     if (procStateText) procStateText.textContent = isAr ? "محدّث بنجاح" : "Updated";
 
     // Compatibility render in hidden #lesson-processing-output
@@ -863,6 +883,12 @@ export function bindLessonUploader(root, notify) {
     }
     const size = payload.image ? ` · ${payload.image.width}×${payload.image.height}×${payload.image.channels}` : "";
     chunks.push(`<div class="vs-out-muted">${escapeHTML(`${Number(payload.duration_ms || 0)} ms${size}`)}</div>`);
+    if (payload.image_scale && payload.image_scale.scaled) {
+      const s = payload.image_scale;
+      chunks.push(`<div class="vs-out-muted">${escapeHTML(lang === "ar"
+        ? `صُغّرت الصورة إلى ${s.working_width} × ${s.working_height} من ${s.source_width} × ${s.source_height} قبل الحساب`
+        : `Scaled to ${s.working_width} × ${s.working_height} from ${s.source_width} × ${s.source_height} for this run`)}</div>`);
+    }
     if (editor) {
       editor.showTerminal(lang === "ar" ? "المخرجات" : "Output");
       editor.setTerminalHTML(chunks.join(""));
@@ -888,6 +914,7 @@ export function bindLessonUploader(root, notify) {
       procDims.textContent = "—";
     }
     if (procChannels) procChannels.textContent = payload.image ? String(payload.image.channels) : "—";
+    renderScaleNote(payload.image_scale);
     if (procStateText) procStateText.textContent = lang === "ar" ? "من الكود المعدّل" : "From your code";
     if (status) {
       status.textContent = payload.error

@@ -17,7 +17,7 @@ from backend.services.session04_adapter import OPERATIONS as SESSION04_OPERATION
 from backend.services.session05_adapter import OPERATIONS as SESSION05_OPERATIONS, process_session05_image
 from backend.services.session06_adapter import OPERATIONS as SESSION06_OPERATIONS, process_session06_image
 from backend.services.session07_adapter import OPERATIONS as SESSION07_OPERATIONS, process_session07_image
-from backend.services.code_sandbox import MAX_CODE_CHARS, run_student_code
+from backend.services.code_sandbox import MAX_CODE_CHARS, run_student_code, warm_sandbox
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 FRONTEND_DIR = PROJECT_ROOT / "frontend"
@@ -77,12 +77,15 @@ BUILTIN_SESSIONS = [
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_database()
+    # Warm the code sandbox once so the first editor run after a deploy does not
+    # spend its 8 s budget on the cold interpreter, OpenCV and matplotlib cost.
+    threading.Thread(target=warm_sandbox, name="sandbox-warmup", daemon=True).start()
     yield
 
 
 app = FastAPI(
     title="Multimedia Lab API",
-    version="0.16.0",
+    version="0.17.0",
     description="Local-first Multimedia learning platform with source-backed Session 04, 05, 06, and 07 processing.",
     lifespan=lifespan,
 )

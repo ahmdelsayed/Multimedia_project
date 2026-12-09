@@ -22,6 +22,12 @@ from PIL import Image, UnidentifiedImageError
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 MAX_IMAGE_PIXELS = 20_000_000
+# The instructor's colour maths is float64 and needs roughly 135 MB of working
+# memory per megapixel, so a 12 MP phone photo asks for about 1.8 GB. The upload
+# is capped to this longest side before the maths runs, which keeps a phone photo
+# inside the container. The formulas themselves are untouched.
+MAX_WORKING_SIDE = 1600
+_EXIF_ORIENTATION_TAG = 274
 
 OPERATIONS: dict[str, dict[str, Any]] = {
     "cmy_conversion": {
@@ -63,13 +69,54 @@ OPERATIONS: dict[str, dict[str, Any]] = {
 }
 
 
+def _apply_exif_orientation(image: np.ndarray, orientation: int) -> np.ndarray:
+    """Turn a decoded array the way the EXIF tag asks, as a phone gallery would."""
+    if orientation == 5:
+        return cv2.transpose(image)
+    if orientation == 6:
+        return cv2.rotate(image, cv2.ROTATE_90_CLOCKWISE)
+    if orientation == 7:
+        return cv2.transpose(cv2.rotate(image, cv2.ROTATE_180))
+    if orientation == 8:
+        return cv2.rotate(image, cv2.ROTATE_90_COUNTERCLOCKWISE)
+    return image
+
+
+def _working_copy(bgr: np.ndarray) -> tuple[np.ndarray, dict[str, Any]]:
+    """Cap the image to the working size the colour maths runs on."""
+    height, width = bgr.shape[:2]
+    processing: dict[str, Any] = {
+        "source_width": int(width),
+        "source_height": int(height),
+        "working_width": int(width),
+        "working_height": int(height),
+        "max_side": MAX_WORKING_SIDE,
+        "scaled": False,
+    }
+    longest = max(height, width)
+    if longest <= MAX_WORKING_SIDE:
+        return bgr, processing
+    factor = MAX_WORKING_SIDE / float(longest)
+    new_width = max(1, int(round(width * factor)))
+    new_height = max(1, int(round(height * factor)))
+    resized = cv2.resize(bgr, (new_width, new_height), interpolation=cv2.INTER_AREA)
+    processing.update({"working_width": new_width, "working_height": new_height, "scaled": True})
+    return resized, processing
+
+
 def _decode_bgr(raw: bytes) -> tuple[np.ndarray, dict[str, Any], str | None]:
+    orientation = 1
     try:
         with Image.open(BytesIO(raw)) as probe:
             width, height = probe.size
             if width <= 0 or height <= 0 or width * height > MAX_IMAGE_PIXELS:
                 raise ValueError(f"Image dimensions exceed the safe limit of {MAX_IMAGE_PIXELS:,} pixels.")
             probe.verify()
+        with Image.open(BytesIO(raw)) as exif_probe:
+            try:
+                orientation = int(exif_probe.getexif().get(_EXIF_ORIENTATION_TAG, 1) or 1)
+            except Exception:  # pragma: no cover - malformed EXIF is treated as upright
+                orientation = 1
     except ValueError:
         raise
     except (UnidentifiedImageError, OSError) as exc:
@@ -80,6 +127,12 @@ def _decode_bgr(raw: bytes) -> tuple[np.ndarray, dict[str, Any], str | None]:
     bgr = cv2.imdecode(encoded, cv2.IMREAD_COLOR)
     if source is None or bgr is None:
         raise ValueError("The uploaded file could not be decoded as a supported image.")
+    if orientation in (5, 6, 7, 8) and (bgr.shape[1], bgr.shape[0]) == (width, height):
+        # Current OpenCV already applies the EXIF orientation inside imdecode, so the
+        # decoded array usually comes back the way the phone displays the photo. Only
+        # turn it here if a decoder left the pixels in their stored orientation.
+        source = _apply_exif_orientation(source, orientation)
+        bgr = _apply_exif_orientation(bgr, orientation)
     height, width = bgr.shape[:2]
     if height <= 0 or width <= 0 or height * width > MAX_IMAGE_PIXELS:
         raise ValueError(f"Image dimensions exceed the safe limit of {MAX_IMAGE_PIXELS:,} pixels.")
@@ -102,8 +155,16 @@ def _decode_bgr(raw: bytes) -> tuple[np.ndarray, dict[str, Any], str | None]:
     else:
         raise ValueError("Supported image channels are grayscale, BGR, or BGRA.")
 
+    if orientation != 1:
+        orientation_note = (
+            f"The photo's EXIF orientation tag ({orientation}) is applied, so the result is shown "
+            "the way the phone displays the photo."
+        )
+        note = f"{note} {orientation_note}" if note else orientation_note
+
     info = {
         "width": int(width), "height": int(height), "shape": [int(v) for v in source.shape],
+        "exif_orientation": int(orientation),
         "channels": source_channels, "first_pixel": first_pixel,
         "first_pixel_order": first_order, "total_pixels": int(width * height),
         "first_pixel_bgr": [int(v) for v in bgr[0, 0].tolist()],
@@ -159,20 +220,35 @@ def process_session06_image(raw: bytes, operation: str) -> dict[str, Any]:
         raise ValueError("Unsupported Session 06 operation.")
 
     bgr_image, original_info, input_note = _decode_bgr(raw)
-    height, width = bgr_image.shape[:2]
+    if operation == "pixel_rgb_to_cmyk":
+        # The single-pixel task reads one pixel of the upload, so it is never resized.
+        source_height, source_width = bgr_image.shape[:2]
+        working_image = bgr_image
+        processing: dict[str, Any] = {
+            "source_width": int(source_width),
+            "source_height": int(source_height),
+            "working_width": int(source_width),
+            "working_height": int(source_height),
+            "max_side": MAX_WORKING_SIDE,
+            "scaled": False,
+        }
+    else:
+        working_image, processing = _working_copy(bgr_image)
+    height, width = working_image.shape[:2]
     result: dict[str, Any] = {
         "session": 6,
         "operation": operation,
         "operation_label": OPERATIONS[operation]["label"],
         "academic_source": OPERATIONS[operation]["academic_source"],
         "original": original_info,
+        "processing": processing,
         "input_adapter_note": input_note,
         "summary": {"image_width": int(width), "image_height": int(height), "total_pixels": int(width * height)},
     }
 
     if operation == "cmy_conversion":
         # Exact formulas from sec6.py:36-54.
-        bgr_normalized = bgr_image / 255.0
+        bgr_normalized = working_image / 255.0
         B, G, R = cv2.split(bgr_normalized)
         C = 1.0 - R
         M = 1.0 - G
@@ -189,7 +265,7 @@ def process_session06_image(raw: bytes, operation: str) -> dict[str, Any]:
 
     elif operation in {"cmyk_conversion", "rgb_reconstruction"}:
         # Exact CMYK calculations from sec6.py:77-100, including eps = 1e-10.
-        rgb_image = cv2.cvtColor(bgr_image, cv2.COLOR_BGR2RGB)
+        rgb_image = cv2.cvtColor(working_image, cv2.COLOR_BGR2RGB)
         rgb_normalized = rgb_image / 255.0
         r, g, b = cv2.split(rgb_normalized)
         k = 1.0 - np.maximum(np.maximum(r, g), b)

@@ -19,6 +19,15 @@ from typing import Any
 
 RUNNER_PATH = Path(__file__).with_name("sandbox_runner.py")
 
+# One persistent matplotlib config directory for the whole container. Each run
+# used a fresh temporary directory before, so every run rebuilt the font cache;
+# on a cold container that pushed the first run past the wall-clock limit.
+MPL_CACHE_DIR = Path(tempfile.gettempdir()) / "multimedia-lab-mpl"
+try:
+    MPL_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+except OSError:  # pragma: no cover - fall back to matplotlib's default
+    pass
+
 MAX_CODE_CHARS = 20_000
 MAX_AST_NODES = 4_000
 WALL_TIMEOUT_SECONDS = 8.0
@@ -149,6 +158,14 @@ def _timeout_result(seconds: float) -> dict[str, Any]:
     }
 
 
+def warm_sandbox() -> None:
+    """Pay the cold-start cost once, at API startup, so the first run is not a timeout."""
+    try:
+        run_student_code("import matplotlib.pyplot as plt\nfig = plt.figure()\nprint('ready')")
+    except Exception:  # pragma: no cover - warming must never break startup
+        pass
+
+
 def run_student_code(
     code: str,
     image_bytes: bytes | None = None,
@@ -192,7 +209,7 @@ def run_student_code(
             "HOME": workdir,
             "TMPDIR": workdir,
             "MPLBACKEND": "Agg",
-            "MPLCONFIGDIR": str(work_path / "mpl"),
+            "MPLCONFIGDIR": str(MPL_CACHE_DIR),
             "OMP_NUM_THREADS": "1",
             "OPENBLAS_NUM_THREADS": "1",
             "MKL_NUM_THREADS": "1",

@@ -42,6 +42,10 @@ STUDENT_FILENAME = "<student-code>"
 
 # Memory and CPU ceilings applied after the heavy libraries are imported.
 ADDRESS_SPACE_LIMIT = 900 * 1024 * 1024
+# The instructor's colour maths is float64 and needs about 135 MB per megapixel.
+# The uploaded image is capped to this longest side so a phone photo fits inside
+# the address-space ceiling above.
+MAX_EDITOR_SIDE = 1600
 CPU_SECONDS = 4
 FILE_SIZE_LIMIT = 8 * 1024 * 1024
 
@@ -212,6 +216,76 @@ def _image_to_png(mat) -> bytes | None:
     return buffer.tobytes()
 
 
+def _cap_working_size(image, cv2_module):
+    """Cap the editor image to MAX_EDITOR_SIDE on its longest side."""
+    height, width = image.shape[:2]
+    scale = {
+        "source_width": int(width),
+        "source_height": int(height),
+        "working_width": int(width),
+        "working_height": int(height),
+        "scaled": False,
+    }
+    longest = max(height, width)
+    if longest <= MAX_EDITOR_SIDE:
+        return image, scale
+    factor = MAX_EDITOR_SIDE / float(longest)
+    new_width = max(1, int(round(width * factor)))
+    new_height = max(1, int(round(height * factor)))
+    resized = cv2_module.resize(image, (new_width, new_height), interpolation=cv2_module.INTER_AREA)
+    scale.update({"working_width": new_width, "working_height": new_height, "scaled": True})
+    return resized, scale
+
+
+def _module_level_names(code: str) -> tuple[set, set]:
+    """Return the names a script assigns at module level and the names it reads."""
+    import ast as _ast
+
+    assigned: set[str] = set()
+    loaded: set[str] = set()
+    try:
+        tree = _ast.parse(code)
+    except SyntaxError:
+        return assigned, loaded
+    for node in tree.body:
+        targets = []
+        if isinstance(node, _ast.Assign):
+            targets = list(node.targets)
+        elif isinstance(node, (_ast.AnnAssign, _ast.AugAssign)):
+            targets = [node.target]
+        elif isinstance(node, (_ast.For, _ast.AsyncFor)):
+            targets = [node.target]
+        elif isinstance(node, _ast.With):
+            targets = [item.optional_vars for item in node.items if item.optional_vars]
+        elif isinstance(node, (_ast.FunctionDef, _ast.AsyncFunctionDef, _ast.ClassDef)):
+            assigned.add(node.name)
+        elif isinstance(node, (_ast.Import, _ast.ImportFrom)):
+            for alias in node.names:
+                assigned.add((alias.asname or alias.name).split(".")[0])
+        for target in targets:
+            if isinstance(target, _ast.Name):
+                assigned.add(target.id)
+            elif isinstance(target, _ast.Tuple):
+                assigned.update(element.id for element in target.elts if isinstance(element, _ast.Name))
+    for node in _ast.walk(tree):
+        if isinstance(node, _ast.Name) and isinstance(node.ctx, _ast.Load):
+            loaded.add(node.id)
+    return assigned, loaded
+
+
+def _session06_cmyk_image(image, cv2_module, np_module):
+    """The CMYK array sec6.py:77-100 builds at module level, from the uploaded image."""
+    rgb_image = cv2_module.cvtColor(image, cv2_module.COLOR_BGR2RGB)
+    rgb_normalized = rgb_image / 255.0
+    r, g, b = cv2_module.split(rgb_normalized)
+    k = 1.0 - np_module.maximum(np_module.maximum(r, g), b)
+    eps = 1e-10
+    c = (1.0 - r - k) / (1.0 - k + eps)
+    m = (1.0 - g - k) / (1.0 - k + eps)
+    y = (1.0 - b - k) / (1.0 - k + eps)
+    return cv2_module.merge([c, m, y, k])
+
+
 def _last_assigned_image(code: str, namespace: dict):
     """Return the last image array the student assigned.
 
@@ -305,10 +379,13 @@ def main() -> int:
     _apply_limits()
 
     image = None
+    image_scale = None
     if image_b64:
         raw = base64.b64decode(image_b64)
         buffer = np.frombuffer(raw, dtype=np.uint8)
         image = _cv2.imdecode(buffer, _cv2.IMREAD_COLOR)
+        if image is not None:
+            image, image_scale = _cap_working_size(image, _cv2)
 
     cv2 = _build_cv2(_cv2, image)
     np_sandboxed = _build_numpy(np)
@@ -420,8 +497,18 @@ def main() -> int:
     old_stdout, old_stderr = sys.stdout, sys.stderr
     sys.stdout, sys.stderr = stdout, stderr
     try:
+        if image is not None:
+            assigned_names, loaded_names = _module_level_names(code)
+            if "cmyk_image" in loaded_names and "cmyk_image" not in assigned_names:
+                # The RGB reconstruction excerpt builds on the CMYK array from the
+                # previous block. Seed it from the uploaded image so that excerpt
+                # also runs on its own, computed exactly as sec6.py:77-100 does.
+                try:
+                    globals_dict["cmyk_image"] = _session06_cmyk_image(image, _cv2, np)
+                except Exception:  # noqa: BLE001 - leave the name unset; the script reports it
+                    pass
         compiled = compile(code, STUDENT_FILENAME, "exec")
-        exec(compiled, globals_dict)  # noqa: S102 - intentional sandboxed execution
+        exec(compiled, globals_dict)
         if "image" not in captured:
             for figure_number in plt.get_fignums():
                 figure = plt.figure(figure_number)
@@ -465,6 +552,7 @@ def main() -> int:
         "image_base64": image_b64_out,
         "image_source": image_source,
         "image": image_summary,
+        "image_scale": image_scale,
         "duration_ms": duration_ms,
     }
     result_path.write_text(json.dumps(result), encoding="utf-8")

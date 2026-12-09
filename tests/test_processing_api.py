@@ -751,3 +751,72 @@ def test_session07_is_published_in_the_lesson_catalogue(client: TestClient):
     assert session07["learning_label"] == "L4"
     assert session07["source_filename"] == "sec7.py"
     assert session07["status"] == "published"
+
+def _session06_large_photo() -> bytes:
+    import cv2
+    import numpy as np
+
+    image = np.zeros((300, 2000, 3), dtype=np.uint8)
+    image[:, :1000] = [0, 0, 255]
+    image[:, 1000:] = [255, 0, 0]
+    success, encoded = cv2.imencode(".png", image)
+    assert success
+    return encoded.tobytes()
+
+
+def test_session06_reports_when_an_upload_is_not_scaled(client: TestClient):
+    _, source = _session06_test_image()
+    payload = _run_session06(client, source, "cmy_conversion").json()
+    assert payload["processing"]["scaled"] is False
+    assert payload["processing"]["working_width"] == 18
+    assert payload["processing"]["working_height"] == 12
+
+
+def test_session06_scales_a_large_photo_before_the_colour_maths(client: TestClient):
+    import base64
+    from io import BytesIO
+
+    import cv2
+    import numpy as np
+    from PIL import Image
+
+    source = _session06_large_photo()
+    response = _run_session06(client, source, "cmy_conversion")
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["processing"]["scaled"] is True
+    assert payload["processing"]["source_width"] == 2000
+    assert payload["processing"]["working_width"] == 1600
+    assert payload["output"]["shape"] == [240, 1600, 3]
+    # The maths is still the instructor's, applied to the scaled working copy.
+    decoded = cv2.imdecode(np.frombuffer(source, np.uint8), cv2.IMREAD_COLOR)
+    working = cv2.resize(decoded, (1600, 240), interpolation=cv2.INTER_AREA)
+    bgr_normalized = working / 255.0
+    B, G, R = cv2.split(bgr_normalized)
+    expected = np.round(cv2.merge([1.0 - R, 1.0 - G, 1.0 - B]) * 255.0).astype(np.uint8)
+    actual = np.asarray(Image.open(BytesIO(base64.b64decode(payload["image_base64"]))))
+    assert np.array_equal(actual, expected)
+
+
+def _session06_rotated_photo() -> bytes:
+    from io import BytesIO
+
+    from PIL import Image
+
+    buffer = BytesIO()
+    image = Image.new("RGB", (40, 20), (10, 120, 200))
+    exif = Image.Exif()
+    exif[274] = 6
+    image.save(buffer, format="JPEG", exif=exif)
+    return buffer.getvalue()
+
+
+def test_session06_applies_the_photo_exif_orientation(client: TestClient):
+    response = _run_session06(client, _session06_rotated_photo(), "cmy_conversion")
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["original"]["exif_orientation"] == 6
+    assert payload["original"]["width"] == 20
+    assert payload["original"]["height"] == 40
+    assert payload["output"]["shape"] == [40, 20, 3]
+
