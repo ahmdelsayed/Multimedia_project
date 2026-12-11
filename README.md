@@ -9,14 +9,15 @@
 An interactive lab for the Multimedia course: every session of the course's own Python material runs on your own image, in the browser, with the instructor's code right beside the result.
 
 [![Live Demo](https://img.shields.io/badge/%E2%96%B6%20Live%20Demo-Open%20the%20site-2ea44f?style=for-the-badge)](https://multimediaproject-production.up.railway.app/)
+[![Documentation](https://img.shields.io/badge/Documentation-Read%20the%20PDF-2563eb?style=for-the-badge&logo=readthedocs&logoColor=white)](docs/Multimedia-Lab-Documentation.pdf)
+
+<br>
 
 [![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)](#tech-stack)
 [![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)](#tech-stack)
 [![OpenCV](https://img.shields.io/badge/OpenCV-image%20processing-5C3EE8?logo=opencv&logoColor=white)](#tech-stack)
 [![NumPy](https://img.shields.io/badge/NumPy-arrays-013243?logo=numpy&logoColor=white)](#tech-stack)
 [![Railway](https://img.shields.io/badge/Deployed%20on-Railway-0B0D0E?logo=railway&logoColor=white)](#deployment)
-
-**[Live Demo](https://multimediaproject-production.up.railway.app/) · [Documentation](docs/Multimedia-Lab-Documentation.pdf) · [The labs](#the-labs) · [Run it locally](#run-it-locally) · [Team](#team)**
 
 </div>
 
@@ -208,17 +209,9 @@ To run the tests:
 
 ## Team
 
-| Name | Student ID |
-| :--- | :--- |
-| Anas Abdelmoaty Ibrahim Abdelmoaty Omar | 202403766 |
-| Gamal Esam Gamal Elsayd | 202406061 |
-| Ahmed Elsayed Ali Abdelall | 202404843 |
-| Shenouda Romany Zakrey Bakhet | 202406068 |
+- Anas Abdelmoaty Ibrahim Abdelmoaty Omar
+- Gamal Esam Gamal Elsayd
+- Ahmed Elsayed Ali Abdelall
+- Shenouda Romany Zakrey Bakhet
 
 Multimedia · 2026
-
-<div align="center">
-
-**[Open the live site](https://multimediaproject-production.up.railway.app/)**
-
-</div>
