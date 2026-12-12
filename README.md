@@ -94,7 +94,7 @@ Some of the decisions that shaped it:
 
 ### The lab code
 
-The Python that does the actual image processing is the **course's own session code**, supplied by the instructor and kept together in [`sources/`](sources/): `sec4.py`, `sec5.py`, `sec6.py`, `sec7.py`, plus the original `app.py`. It is not ours, and the project treats it as read-only material:
+The Python that does the actual image processing is the **course's own session code**, supplied by the instructor: `sec4.py`, `sec5.py`, `sec6.py`, `sec7.py`, plus the original `app.py`. It is not ours, and the project treats it as read-only material:
 
 - The files are never edited. `.gitattributes` stops Git from rewriting their line endings.
 - Each file's SHA-256 is pinned in `tests/test_source_integrity.py` and checked again at runtime; an operation is refused if the file no longer matches.
@@ -157,7 +157,7 @@ scripts\start_windows.bat
 
 Open the **Open this exact address** line the launcher prints. It tries port 8000 and moves to a free port if that one is taken, so never assume 8000.
 
-`scripts/start_local.py` is the launcher behind both scripts. Do not run `python sources/app.py` (that is the original Streamlit interface, kept for reference), do not open `frontend/index.html` directly, and do not serve the folder with `python -m http.server`: the API is not part of either.
+`scripts/start_local.py` is the launcher behind both scripts. Do not run `python app.py` (that is the original Streamlit interface, kept for reference), do not open `frontend/index.html` directly, and do not serve the folder with `python -m http.server`: the API is not part of either.
 
 To run the tests:
 
@@ -182,9 +182,7 @@ To run the tests:
 │       ├── session04_adapter.py … session07_adapter.py
 │       ├── code_sandbox.py    # AST checks, limits, child process
 │       └── sandbox_runner.py  # the process that runs edited code
-├── sources/                   # the course's own files, untouched
-│   ├── sec4.py … sec7.py      # one per practical session
-│   └── app.py                 # the original Streamlit interface, kept for reference
+├── sec4.py sec5.py sec6.py sec7.py app.py    # the course's own files, untouched
 ├── scripts/                   # setup and start scripts, browser verification
 ├── tests/                     # API, sandbox, source-integrity and frontend tests
 │   └── fixtures/              # the sample photo the tests run on

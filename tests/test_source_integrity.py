@@ -4,7 +4,6 @@ import hashlib
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SOURCE_DIR = PROJECT_ROOT / "sources"
 EXPECTED_HASHES = {
     "app.py": "018e2ae34a55c136e75a41458fa81f6326fcbd0e19382834f1c337ca00c44892",
     "sec4.py": "c957a4dee56f9cecd5f29a42a1d4579cd1138dc3fbec8008920fb1c4e66c73a7",
@@ -16,7 +15,7 @@ EXPECTED_HASHES = {
 
 def test_protected_source_files_match_supplied_bundle_baseline():
     for filename, expected in EXPECTED_HASHES.items():
-        path = SOURCE_DIR / filename
+        path = PROJECT_ROOT / filename
         assert path.is_file(), f"Protected file is missing: {filename}"
         actual = hashlib.sha256(path.read_bytes()).hexdigest()
         assert actual == expected, f"Protected source changed: {filename}"
@@ -27,6 +26,6 @@ def test_session_source_function_inventory_matches_inspected_sources():
 
     expected = {"sec4.py": [], "sec5.py": [], "sec6.py": ["rgb_to_cmyk"], "sec7.py": []}
     for filename, expected_functions in expected.items():
-        tree = ast.parse((SOURCE_DIR / filename).read_text(encoding="utf-8"))
+        tree = ast.parse((PROJECT_ROOT / filename).read_text(encoding="utf-8"))
         actual = [node.name for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
         assert actual == expected_functions

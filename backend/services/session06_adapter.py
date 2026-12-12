@@ -196,7 +196,7 @@ def _render_cmyk_separations(c: np.ndarray, m: np.ndarray, y: np.ndarray, k: np.
 
 
 def _load_original_rgb_to_cmyk() -> Callable[[int, int, int], tuple[float, float, float, float]]:
-    source_path = PROJECT_ROOT / "sources" / "sec6.py"
+    source_path = PROJECT_ROOT / "sec6.py"
     source = source_path.read_text(encoding="utf-8")
     tree = ast.parse(source, filename=str(source_path))
     function_node = next(

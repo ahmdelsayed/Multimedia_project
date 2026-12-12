@@ -2,8 +2,6 @@
 
 ## Baseline
 
-All five files live in `sources/` at the repository root. The folder was added on 2026-12-12 to keep the root tidy; the move changed no bytes, and every hash below still matches.
-
 The SHA-256 values below were calculated from the original `MM_Project.zip` supplied in this conversation. The current project copies match byte-for-byte. These hashes establish that the files have not changed relative to the supplied baseline; any future replacement still requires confirmation and review.
 
 | File | SHA-256 | Current comparison |
@@ -31,7 +29,7 @@ Run executes the corresponding hash-verified OpenCV/Matplotlib adapter rather th
 
 ## Protection rules
 
-1. Treat `sec4.py`, `sec5.py`, `sec6.py`, `sec7.py` and `app.py` in `sources/` as read-only references.
+1. Treat `sec4.py`, `sec5.py`, and `sec6.py` as read-only references.
 2. Keep all application adaptations in `backend/services/` and other application-owned files.
 3. Do not invent callable functions or present adapter code as official source.
 4. Recalculate the hashes after every significant change; stop integration if any differs.

@@ -18,7 +18,7 @@ A local-first educational web application for learning multimedia programming an
 - Backend: Python, FastAPI, REST API.
 - Processing libraries: OpenCV, NumPy, Matplotlib, Pillow where needed.
 - Local execution: browser → local FastAPI → Python adapter → response. No cloud execution in local mode.
-- The previous Streamlit `sources/app.py` is retained as legacy material and is not the active frontend.
+- The previous Streamlit `app.py` is retained as legacy material and is not the active frontend.
 
 ## Approved visual identity
 
