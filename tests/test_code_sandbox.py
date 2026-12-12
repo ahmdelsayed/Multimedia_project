@@ -22,9 +22,10 @@ def image_bytes() -> bytes:
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     import shutil
 
-    source_root = Path(api.__file__).resolve().parents[1]
+    source_root = Path(api.__file__).resolve().parents[1] / "sources"
+    (tmp_path / "sources").mkdir()
     for filename in ("sec4.py", "sec5.py", "sec6.py", "sec7.py"):
-        shutil.copy2(source_root / filename, tmp_path / filename)
+        shutil.copy2(source_root / filename, tmp_path / "sources" / filename)
     data_dir = tmp_path / "data"
     source_dir = data_dir / "official_sources"
     monkeypatch.setattr(api, "PROJECT_ROOT", tmp_path)

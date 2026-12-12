@@ -41,7 +41,7 @@ Lesson and in-lesson comparison state survives language-triggered DOM replacemen
 
 ## Protected academic sources
 
-`app.py`, `sec4.py`, `sec5.py`, and `sec6.py` remain byte-identical to the supplied project baseline. Hashes and rules are in `SOURCE_CODE_INTEGRITY.md`. Session 04–06 operation-list and processing routes check the corresponding fixed hash and return HTTP 409 if source is missing or changed.
+In `sources/`, `app.py`, `sec4.py`, `sec5.py`, `sec6.py` and `sec7.py` remain byte-identical to the supplied project baseline. Hashes and rules are in `SOURCE_CODE_INTEGRITY.md`. Session 04–06 operation-list and processing routes check the corresponding fixed hash and return HTTP 409 if source is missing or changed.
 
 `sec4.py` and `sec5.py` have top-level statements, not callable lesson functions. The adapters do not import or run their side-effectful modules; they implement the exact cited processing expressions. Session 06's pixel exercise extracts only the original `rgb_to_cmyk` function AST node from the hash-verified source; it does not run the complete file.
 

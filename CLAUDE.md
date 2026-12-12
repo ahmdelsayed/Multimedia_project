@@ -6,7 +6,7 @@ Read `docs/project/PROJECT_SPECIFICATION.md`, `docs/architecture/ARCHITECTURE.md
 
 ## Non-negotiable academic rules
 
-- `sec4.py`, `sec5.py`, and `sec6.py` are protected instructor source files. Never edit, reformat, rename, or overwrite them.
+- `sec4.py`, `sec5.py`, `sec6.py`, `sec7.py` and `app.py` are protected instructor source files, and they live together in `sources/`. Never edit, reformat, rename, or overwrite them.
 - Re-check SHA-256 against `docs/architecture/SOURCE_CODE_INTEGRITY.md` after significant work.
 - Do not invent functions. `sec4.py` and `sec5.py` contain module-level statements and no functions/classes. `sec6.py` has the original `rgb_to_cmyk(r, g, b)` function at lines 135–150.
 - Preserve the Session 05 nested row/pixel loops and the Session 06 formulas, channel order, rounding and `eps = 1e-10` exactly.

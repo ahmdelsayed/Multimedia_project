@@ -13,9 +13,10 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     api._execute_rate_hits.clear()
     import shutil
 
-    source_root = Path(api.__file__).resolve().parents[1]
+    source_root = Path(api.__file__).resolve().parents[1] / "sources"
+    (tmp_path / "sources").mkdir()
     for filename in ("sec4.py", "sec5.py", "sec6.py", "sec7.py"):
-        shutil.copy2(source_root / filename, tmp_path / filename)
+        shutil.copy2(source_root / filename, tmp_path / "sources" / filename)
     data_dir = tmp_path / "data"
     source_dir = data_dir / "official_sources"
     monkeypatch.setattr(api, "PROJECT_ROOT", tmp_path)
@@ -64,9 +65,10 @@ def test_legacy_admin_upload_data_is_removed_on_database_initialization(
     import shutil
     import sqlite3
 
-    project_root = Path(api.__file__).resolve().parents[1]
+    project_root = Path(api.__file__).resolve().parents[1] / "sources"
+    (tmp_path / "sources").mkdir()
     for filename in ("sec4.py", "sec5.py", "sec6.py", "sec7.py"):
-        shutil.copy2(project_root / filename, tmp_path / filename)
+        shutil.copy2(project_root / filename, tmp_path / "sources" / filename)
     data_dir = tmp_path / "data"
     source_dir = data_dir / "official_sources"
     source_dir.mkdir(parents=True)
@@ -262,9 +264,10 @@ def test_session04_preserves_uploaded_bgra_metadata(client: TestClient):
 def test_builtin_sessions_are_seeded_as_read_only_catalogue_entries(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     import shutil
 
-    source_root = Path(api.__file__).resolve().parents[1]
+    source_root = Path(api.__file__).resolve().parents[1] / "sources"
+    (tmp_path / "sources").mkdir()
     for filename in ("sec4.py", "sec5.py", "sec6.py", "sec7.py"):
-        shutil.copy2(source_root / filename, tmp_path / filename)
+        shutil.copy2(source_root / filename, tmp_path / "sources" / filename)
 
     data_dir = tmp_path / "data"
     monkeypatch.setattr(api, "PROJECT_ROOT", tmp_path)
@@ -282,9 +285,10 @@ def test_builtin_sessions_are_seeded_as_read_only_catalogue_entries(tmp_path: Pa
 
 
 def test_modified_builtin_source_is_not_auto_published(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    source_root = Path(api.__file__).resolve().parents[1]
+    source_root = Path(api.__file__).resolve().parents[1] / "sources"
     changed = (source_root / "sec4.py").read_text(encoding="utf-8") + "\n# unexpected edit\n"
-    (tmp_path / "sec4.py").write_text(changed, encoding="utf-8")
+    (tmp_path / "sources").mkdir()
+    (tmp_path / "sources" / "sec4.py").write_text(changed, encoding="utf-8")
     data_dir = tmp_path / "data"
     monkeypatch.setattr(api, "PROJECT_ROOT", tmp_path)
     monkeypatch.setattr(api, "DATA_DIR", data_dir)
@@ -440,8 +444,7 @@ def test_session05_rejects_invalid_image_and_unknown_operation(client: TestClien
 
 
 def test_session05_processing_is_disabled_when_protected_source_changes(client: TestClient, monkeypatch: pytest.MonkeyPatch):
-    project_root = api.PROJECT_ROOT
-    source_path = project_root / "sec5.py"
+    source_path = api.academic_source_path("sec5.py")
     original = source_path.read_bytes()
     try:
         source_path.write_bytes(original + b"\n# unauthorized change\n")
@@ -468,7 +471,7 @@ def test_session05_adapter_results_match_original_source_script_totals(client: T
 
     env = os.environ.copy()
     env["MPLBACKEND"] = "Agg"
-    source_path = Path(api.__file__).resolve().parents[1] / "sec5.py"
+    source_path = Path(api.__file__).resolve().parents[1] / "sources" / "sec5.py"
     completed = subprocess.run(
         [sys.executable, str(source_path)],
         cwd=tmp_path,
@@ -534,7 +537,7 @@ def test_all_session_operation_lists_have_bilingual_labels_and_exact_source(endp
     assert all(item.get("source_code") and item.get("source_start_line") for item in operations)
     assert all(item.get("explanation_steps_en") and item.get("explanation_steps_ar") for item in operations)
     session_number = int(endpoint.split("/")[3])
-    source_lines = (api.PROJECT_ROOT / f"sec{session_number}.py").read_text(encoding="utf-8").splitlines()
+    source_lines = api.academic_source_path(f"sec{session_number}.py").read_text(encoding="utf-8").splitlines()
     for item in operations:
         start, end = api.SOURCE_SPANS[session_number][item["id"]]
         assert item["source_code"] == "\n".join(source_lines[start - 1:end])
@@ -625,7 +628,7 @@ def test_session06_rejects_invalid_or_unknown_operation(client: TestClient):
 
 
 def test_session06_processing_is_disabled_when_protected_source_changes(client: TestClient):
-    source_path = api.PROJECT_ROOT / "sec6.py"
+    source_path = api.academic_source_path("sec6.py")
     original = source_path.read_bytes()
     try:
         source_path.write_bytes(original + b"\n# unauthorized change\n")

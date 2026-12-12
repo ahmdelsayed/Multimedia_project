@@ -28,7 +28,7 @@ No student code runs in the app: the compiler, the AST code executor and the wor
 | `sec5.py` | Module-level statements; no functions or classes | Session 05 adapter preserves the explicit manual nested loops and mirrors source Matplotlib/OpenCV calls. |
 | `sec6.py` | Module-level statements plus `rgb_to_cmyk(r, g, b)` at lines 135–150 | Session 06 adapter mirrors image formulas and uses the original function for the single-pixel exercise. |
 
-The protected files `app.py`, `sec4.py`, `sec5.py`, and `sec6.py` remain byte-identical to the supplied project baseline. Their SHA-256 values are in `SOURCE_CODE_INTEGRITY.md` and enforced for the built-in academic endpoints.
+The protected files in `sources/` — `app.py`, `sec4.py`, `sec5.py`, `sec6.py` and `sec7.py` — remain byte-identical to the supplied project baseline. Their SHA-256 values are in `SOURCE_CODE_INTEGRITY.md` and enforced for the built-in academic endpoints.
 
 ## Current functional slices
 

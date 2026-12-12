@@ -53,6 +53,16 @@ ACADEMIC_SOURCE_SHA256 = {
     "sec7.py": "67fa4a402b55ccf55f32b4ec15044cb187256c9bd4ef066e47991efbe043b376",
 }
 
+# The instructor's originals live in one folder of their own. The dictionary keys
+# stay the plain filenames, so the approved hashes above never change.
+ACADEMIC_SOURCE_DIR = "sources"
+
+
+def academic_source_path(filename: str) -> Path:
+    """Resolve a protected course file from the folder that holds the instructor's originals."""
+    return PROJECT_ROOT / ACADEMIC_SOURCE_DIR / filename
+
+
 BUILTIN_SESSIONS = [
     {
         "id": "session-04",
@@ -139,7 +149,7 @@ def source_hash(content: bytes) -> str:
 def require_approved_academic_source(filename: str) -> None:
     """Block built-in lesson APIs if a protected instructor file is missing or changed."""
     expected = ACADEMIC_SOURCE_SHA256.get(filename)
-    path = PROJECT_ROOT / filename
+    path = academic_source_path(filename)
     if not expected or not path.is_file():
         raise HTTPException(status_code=409, detail=f"The protected academic source {filename} is unavailable.")
     try:
@@ -203,7 +213,7 @@ def init_database() -> None:
 
     # Seed the bundled Session 04–06 catalogue for the read-only lesson API.
     for item in BUILTIN_SESSIONS:
-        path = PROJECT_ROOT / item["filename"]
+        path = academic_source_path(item["filename"])
         if not path.is_file():
             continue
         raw = path.read_bytes()
@@ -261,7 +271,7 @@ SOURCE_SPANS: dict[int, dict[str, tuple[int, int]]] = {
 
 def operations_with_source(session_number: int, filename: str, operations: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     """Return operation metadata plus exact source excerpts from a verified file."""
-    source_path = PROJECT_ROOT / filename
+    source_path = academic_source_path(filename)
     lines = source_path.read_text(encoding="utf-8").splitlines()
     spans = SOURCE_SPANS[session_number]
     payload: list[dict[str, Any]] = []
