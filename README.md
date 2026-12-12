@@ -21,7 +21,7 @@ An interactive lab for the Multimedia course: every session of the course's own 
 
 </div>
 
-![The Multimedia Lab landing page](docs/screenshots/readme/home.jpg)
+![The Multimedia Lab landing page](docs/screenshots/home.jpg)
 
 ## What it is
 
@@ -53,7 +53,7 @@ How an image is stored as an array: shape, channels, colour order, and what the 
 
 **Operations:** Grayscale · Binary Threshold (127) · Resize (300 × 300) · Rotate 90° clockwise · Student Task: Threshold (100) · Student Task: Resize (150 × 150) · Student Task: Rotate 180°
 
-![Session 04 running grayscale conversion on the live site](docs/screenshots/readme/lab-04.jpg)
+![Session 04 running grayscale conversion on the live site](docs/screenshots/lab-04.jpg)
 
 ### Session 05 — Image histograms
 
@@ -61,7 +61,7 @@ What a histogram says about an image: pixel intensity distributions, counting in
 
 **Operations:** Matplotlib Grayscale Histogram · Manual Histogram Counting · OpenCV Grayscale Histogram · Color Histogram (BGR Channels) · Masked Region Histogram (50:150) · Student Task: 16-bin Histogram · Student Task: Histogram Total Verification · Student Task: Top-half Histogram Mask
 
-![Session 05 running a grayscale histogram on the live site](docs/screenshots/readme/lab-05.jpg)
+![Session 05 running a grayscale histogram on the live site](docs/screenshots/lab-05.jpg)
 
 ### Session 06 — Color models: CMY and CMYK
 
@@ -69,7 +69,7 @@ Subtractive colour: why cyan, magenta and yellow are the complement of red, gree
 
 **Operations:** CMY Conversion · CMYK Conversion & Ink Separations · RGB Reconstruction from CMYK · Single-pixel RGB → CMYK
 
-![Session 06 running CMY conversion on the live site](docs/screenshots/readme/lab-06.jpg)
+![Session 06 running CMY conversion on the live site](docs/screenshots/lab-06.jpg)
 
 ### Session 07 — Image quantization
 
@@ -77,7 +77,7 @@ Reducing bit depth: building bin edges with `linspace`, indexing them with `digi
 
 **Operations:** BGR to RGB and image properties · 5-bit quantization (32 levels) · 4-bit quantization (16 levels) · 3-bit quantization (8 levels) · 2-bit quantization (4 levels) · Quantization comparison figure · Student task: 2-bit on a NumPy array · Student task: 1-bit on a NumPy array
 
-![Session 07 running the quantization comparison on the live site](docs/screenshots/readme/lab-07.jpg)
+![Session 07 running the quantization comparison on the live site](docs/screenshots/lab-07.jpg)
 
 ## How it was built
 
@@ -185,13 +185,14 @@ To run the tests:
 ├── sec4.py sec5.py sec6.py sec7.py app.py    # the course's own files, untouched
 ├── scripts/                   # setup and start scripts, browser verification
 ├── tests/                     # API, sandbox, source-integrity and frontend tests
+│   └── fixtures/              # the sample photo the tests run on
 ├── docs/
 │   ├── Multimedia-Lab-Documentation.pdf   # the whole project, written up
 │   ├── architecture/          # how the pieces fit together, source-integrity record
 │   ├── project/               # specification, status, audits, future ideas
 │   ├── guides/                # local setup troubleshooting
-│   └── screenshots/           # the images used in this README
-├── assets/test_sample.png     # sample image used by the tests
+│   └── screenshots/           # the images used in this README, older captures in legacy/
+├── data/                      # created on the first run: the SQLite catalogue, not committed
 ├── requirements.txt           # runtime dependencies
 └── CHANGELOG.md               # what changed, version by version
 ```

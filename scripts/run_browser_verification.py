@@ -10,9 +10,9 @@ from selenium.webdriver.support.ui import WebDriverWait, Select
 from selenium.webdriver.support import expected_conditions as EC
 
 BASE_DIR = Path(__file__).resolve().parents[1]
-SCREENSHOTS_DIR = BASE_DIR / "docs" / "screenshots"
-SCREENSHOTS_DIR.mkdir(exist_ok=True)
-TEST_IMAGE = BASE_DIR / "assets" / "test_sample.png"
+SCREENSHOTS_DIR = BASE_DIR / "docs" / "screenshots" / "verification"
+SCREENSHOTS_DIR.mkdir(parents=True, exist_ok=True)
+TEST_IMAGE = BASE_DIR / "tests" / "fixtures" / "test_sample.png"
 
 def run_tests():
     options = Options()

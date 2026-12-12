@@ -8,7 +8,7 @@ Everything written about the project lives here. The PDF is the readable version
 | [`architecture/`](architecture/) | How the front end, the API and the session adapters fit together, the front-end foundation notes, and the source-integrity record that protects the instructor's files. |
 | [`project/`](project/) | The specification the project was built against, the development status, the feature audit, the v0.6.0 QA notes and the list of ideas not built. |
 | [`guides/`](guides/) | Practical notes: the launcher address, port conflicts, a blank page, a failed upload. |
-| [`screenshots/`](screenshots/) | Images used by the README (`screenshots/readme/`) and older reference captures. |
+| [`screenshots/`](screenshots/) | The images used by the README, with the older v0.6.0 reference captures kept in [`legacy/`](screenshots/legacy/). |
 
 ## architecture
 
