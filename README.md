@@ -185,7 +185,12 @@ To run the tests:
 ├── sec4.py sec5.py sec6.py sec7.py app.py    # the course's own files, untouched
 ├── scripts/                   # setup and start scripts, browser verification
 ├── tests/                     # API, sandbox, source-integrity and frontend tests
-├── docs/                      # documentation, architecture notes, screenshots
+├── docs/
+│   ├── Multimedia-Lab-Documentation.pdf   # the whole project, written up
+│   ├── architecture/          # how the pieces fit together, source-integrity record
+│   ├── project/               # specification, status, audits, future ideas
+│   ├── guides/                # local setup troubleshooting
+│   └── screenshots/           # the images used in this README
 ├── assets/test_sample.png     # sample image used by the tests
 ├── requirements.txt           # runtime dependencies
 └── CHANGELOG.md               # what changed, version by version
@@ -202,9 +207,11 @@ To run the tests:
 ## Documentation
 
 - **[Multimedia Lab — Documentation (PDF)](docs/Multimedia-Lab-Documentation.pdf)** — what the site does, how a session works, the tools behind it, and how to run it yourself.
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — how the pieces fit together.
-- [`docs/SOURCE_CODE_INTEGRITY.md`](docs/SOURCE_CODE_INTEGRITY.md) — how the course files are protected.
-- [`docs/UPLOAD_TROUBLESHOOTING.md`](docs/UPLOAD_TROUBLESHOOTING.md) — the launcher address, port conflicts, a blank page, and what to check when an upload fails.
+- [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) — how the pieces fit together.
+- [`docs/architecture/SOURCE_CODE_INTEGRITY.md`](docs/architecture/SOURCE_CODE_INTEGRITY.md) — how the course files are protected.
+- [`docs/guides/UPLOAD_TROUBLESHOOTING.md`](docs/guides/UPLOAD_TROUBLESHOOTING.md) — the launcher address, port conflicts, a blank page, and what to check when an upload fails.
+- [`docs/project/PROJECT_SPECIFICATION.md`](docs/project/PROJECT_SPECIFICATION.md) — the project as it was specified.
+- [`docs/`](docs/README.md) — the index of everything in that folder.
 - [`CHANGELOG.md`](CHANGELOG.md) — the full change history.
 
 ## Team

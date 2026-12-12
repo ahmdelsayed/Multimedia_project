@@ -46,7 +46,7 @@ Session 03 Audio is excluded.
 
 ## Academic source integrity
 
-The supplied `sec4.py`, `sec5.py`, and `sec6.py` remain byte-identical to the supplied project baseline. Their hashes and exact source findings are recorded in `docs/SOURCE_CODE_INTEGRITY.md`. New/replacement sources are statically inspected and require Admin provenance review before publication.
+The supplied `sec4.py`, `sec5.py`, and `sec6.py` remain byte-identical to the supplied project baseline. Their hashes and exact source findings are recorded in `docs/architecture/SOURCE_CODE_INTEGRITY.md`. New/replacement sources are statically inspected and require Admin provenance review before publication.
 
 ## Current implementation scope
 
@@ -59,4 +59,4 @@ The supplied `sec4.py`, `sec5.py`, and `sec6.py` remain byte-identical to the su
 - The site exposes only the operations present in `sec4.py`, `sec5.py` and `sec6.py`: no comparison workspace, no compiler and no generated-tool playground.
 - Reviewed per-line teaching explanations remain to be implemented. There is no student experiment editor and no code sandbox.
 
-See `docs/DEVELOPMENT_STATUS.md`, `docs/MISSING_FEATURE_AUDIT.md` and `docs/INTEGRATION_MAP.md` for verified scope and remaining work.
+See `docs/project/DEVELOPMENT_STATUS.md`, `docs/project/MISSING_FEATURE_AUDIT.md` and `docs/architecture/INTEGRATION_MAP.md` for verified scope and remaining work.
